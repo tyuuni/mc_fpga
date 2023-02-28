@@ -1,0 +1,11 @@
+impl/
+MotionControl_tcr.dir/
+promote.xml
+reportview.xml
+.*.ini
+.recovery
+MotionControl_tcl.html
+**/*.log
+vunit_out/
+.idea/
+transcript
