@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<BaliProject version="3.2" title="MotionControl" device="LCMXO2-4000HC-4TG144C" default_implementation="impl">
+<BaliProject version="3.2" title="MotionControl" device="LCMXO2-7000HC-4TG144C" default_implementation="impl">
     <Options/>
     <Implementation title="impl" dir="impl" description="impl" synthesis="synplify" default_strategy="Strategy1">
-        <Options def_top="top"/>
-        <Source name="src/top.v" type="Verilog" type_short="Verilog">
-            <Options top_module="top"/>
+        <Options def_top="Top" top="Top"/>
+        <Source name="src/SPI_Slave.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Top.v" type="Verilog" type_short="Verilog">
+            <Options top_module="Top"/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
             <Options/>
