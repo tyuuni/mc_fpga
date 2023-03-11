@@ -28,6 +28,11 @@ module tb_SPI_Replier;
         end
 
         `TEST_CASE("should output correctly") begin
+            // 跳过初始magic number. TODO: 用宏定义控制
+            i_spi_tx_acknowledged = 1'b1;
+            wait (o_spi_data_ready == 1'b0);
+
+            @(negedge sys_clock)
             i_reply_data_ready = 1'b1;
             i_reply_data_bits = 32'h12345678;
             i_spi_tx_acknowledged = 1'b0;
