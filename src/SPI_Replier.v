@@ -22,7 +22,7 @@ module SPI_Replier (
     assign o_spi_tx_ready = is_under_tx_transmission;
 
     initial begin
-        is_under_tx_transmission = 1'b1;
+        is_under_tx_transmission <= 1'b1;
         sent_byte_count <= 2'b00;
         reply_data_bits <= 32'h12345678;
     end
