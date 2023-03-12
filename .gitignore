@@ -10,3 +10,7 @@ vunit_out/
 .idea/
 transcript
 MotionControl.ccl
+
+src/ip/*
+!src/ip/*.lpc
+!src/ip/*.ipx
