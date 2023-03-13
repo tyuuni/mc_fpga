@@ -44,39 +44,24 @@ module Top(
         .o_data_bits(dispatched_spi_message)
     );
 
+    wire top_level_command_ready;
     wire [31:0] top_level_command_bits;
 
-    reg read_from_fifo;
+    Bits_Connector_8_To_32 top_level_command_connector(
+        .i_sys_clock(i_sys_clock),
+        .i_data_ready(dispatched_top_level_command_flag),
+        .i_data_bits(dispatched_spi_message),
+        .o_data_ready(top_level_command_ready),
+        .o_data_bits(top_level_command_bits)
+    );
 
     SPI_Replier spi_replier (
         .i_sys_clock(i_sys_clock),
         .i_spi_tx_acknowledged(spi_tx_ack),
-        .i_reply_data_ready(read_from_fifo),
+        .i_reply_data_ready(top_level_command_ready),
         .i_reply_data_bits(top_level_command_bits),
         .o_spi_tx_ready(spi_tx_ready),
         .o_spi_tx_bits(spi_tx_bits)
-    );
-
-
-    wire has_next_top_level_command;
-
-    always @(posedge i_sys_clock) begin
-        read_from_fifo = has_next_top_level_command;
-    end
-
-    FIFO_W8D8_R32 top_level_command_buffer (
-        .Data(dispatched_spi_message),
-        .WrClock(i_sys_clock),
-        .RdClock(i_sys_clock),
-        .WrEn(dispatched_top_level_command_flag),
-        .RdEn(read_from_fifo),
-        .Reset(),
-        .RPReset(),
-        .Q({top_level_command_bits[7:0], top_level_command_bits[15:8], top_level_command_bits[23:16], top_level_command_bits[31:24]}),
-        .Empty(has_next_top_level_command),
-        .Full(),
-        .AlmostEmpty(),
-        .AlmostFull()
     );
 
 endmodule

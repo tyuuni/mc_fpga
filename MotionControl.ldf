@@ -15,7 +15,7 @@
         <Source name="src/SPI_Message_Dispatcher.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/ip/FIFO_W8D8_R32.ipx" type="IPX_Module" type_short="IPX">
+        <Source name="src/utility/Bits_Accumulator_8_To_32.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
