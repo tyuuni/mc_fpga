@@ -6,7 +6,7 @@ module SPI_Message_Dispatcher(
     input [7:0] i_data_bits,
 
     output o_is_top_level_command,
-    output o_is_motion_command,
+    output o_is_motion_bufferring_command,
     output [7:0] o_data_bits,
 
     output d_is_valid,
@@ -16,7 +16,7 @@ module SPI_Message_Dispatcher(
     reg [7:0] data_bits;
 
     assign o_is_top_level_command = is_valid & ~data_bits[7];
-    assign o_is_motion_command = is_valid & data_bits[7];
+    assign o_is_motion_bufferring_command = is_valid & data_bits[7];
     assign o_data_bits = data_bits;
 
     initial begin

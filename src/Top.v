@@ -39,7 +39,7 @@ module Top(
         .i_sys_clock(i_sys_clock),
         .i_data_ready(spi_rx_data_valid),
         .i_data_bits(spi_rx_data_bits),
-        .o_is_motion_command(),
+        .o_is_motion_bufferring_command(),
         .o_is_top_level_command(dispatched_top_level_command_flag),
         .o_data_bits(dispatched_spi_message)
     );
