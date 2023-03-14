@@ -1,0 +1,65 @@
+<Project ModBy="Inserter" SigType="0" Name="/home/wenchao/repo/fpga/debug/Motion_Command_Carrier.rvl" Date="2023-03-14">
+    <IP Version="1_6_042617"/>
+    <Design DesignEntry="Schematic/Verilog HDL" Synthesis="synplify" DeviceFamily="MachXO2" DesignName="MotionControl"/>
+    <Core InsertDataset="0" Insert="1" Reveal_sig="484252381" Name="Top_LA0" ID="0">
+        <Setting>
+            <Clock SampleClk="i_sys_clock" SampleEnable="0" EnableClk="" EnableClk_Pri="0"/>
+            <TraceBuffer Implementation="0" BitTimeStamp="0" hasTimeStamp="0" IncTrigSig="0" BufferDepth="4096"/>
+            <Capture Mode="0" MinSamplesPerTrig="16"/>
+            <Event CntEnable="0" MaxEventCnt="8"/>
+            <TrigOut Polarity="0" MinPulseWidth="0" TrigOutNetType="1" EnableTrigOut="0" TrigOutNet="reveal_debug_MotionControl_LA0_net"/>
+            <DistRAM Disable="0"/>
+        </Setting>
+        <Dataset Name="Base">
+            <Trace>
+                <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_ready"/>
+                <Bus Name="motion_bufferring_command_carrier/i_instruction_bits">
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:0"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:1"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:2"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:3"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:4"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:5"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:6"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/i_instruction_bits:7"/>
+                </Bus>
+                <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_cross_axis_selected"/>
+                <Bus Name="motion_bufferring_command_carrier/o_selected_axis_no">
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_selected_axis_no:0"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_selected_axis_no:1"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_selected_axis_no:2"/>
+                </Bus>
+                <Bus Name="motion_bufferring_command_carrier/o_instruction_bits">
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:0"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:1"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:2"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:3"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:4"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:5"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:6"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/o_instruction_bits:7"/>
+                </Bus>
+                <Bus Name="motion_bufferring_command_carrier/state">
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/state:0"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/state:1"/>
+                </Bus>
+                <Bus Name="motion_bufferring_command_carrier/selected_axis_no">
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/selected_axis_no:0"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/selected_axis_no:1"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/selected_axis_no:2"/>
+                </Bus>
+                <Bus Name="motion_bufferring_command_carrier/buffered_count">
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/buffered_count:0"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/buffered_count:1"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/buffered_count:2"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/buffered_count:3"/>
+                    <Sig Type="SIG" Name="motion_bufferring_command_carrier/buffered_count:4"/>
+                </Bus>
+            </Trace>
+            <Trigger>
+                <TU Serialbits="0" Type="0" ID="1" Sig="motion_bufferring_command_carrier/i_instruction_ready,"/>
+                <TE MaxSequence="16" MaxEvnCnt="1" ID="1" Resource="1"/>
+            </Trigger>
+        </Dataset>
+    </Core>
+</Project>

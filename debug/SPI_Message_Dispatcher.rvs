@@ -1,0 +1,40 @@
+<Project ModBy="Analyzer" Name="/home/wenchao/repo/fpga/debug/SPI_Message_Dispatcher.rvs" Date="2023-03-14">
+ <Core Name="Top_LA0">
+  <Setting>
+   <Capture SamplesPerTrig="4096" NumTrigsCap="1"/>
+   <Event EventCnt="0" CntEnableRun="0"/>
+   <TrigSetting PreTrgSamples="" AND_ALL="0" PostTrgSamples="" TURadix="0"/>
+  </Setting>
+  <Dataset Name="Base">
+   <Trace>
+    <Sig Name="spi_message_dispatcher/i_data_ready"/>
+    <Bus Name="spi_message_dispatcher/i_data_bits" Radix="0">
+     <Sig Name="spi_message_dispatcher/i_data_bits:0"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:1"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:2"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:3"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:4"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:5"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:6"/>
+     <Sig Name="spi_message_dispatcher/i_data_bits:7"/>
+    </Bus>
+    <Sig Name="spi_message_dispatcher/o_is_motion_bufferring_command"/>
+    <Sig Name="spi_message_dispatcher/o_is_top_level_command"/>
+    <Bus Name="spi_message_dispatcher/o_data_bits" Radix="0">
+     <Sig Name="spi_message_dispatcher/o_data_bits:0"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:1"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:2"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:3"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:4"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:5"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:6"/>
+     <Sig Name="spi_message_dispatcher/o_data_bits:7"/>
+    </Bus>
+   </Trace>
+   <Trigger>
+    <TU Operator="0" Name="TU1" ID="1" Value="1" Radix="0"/>
+    <TE Enable="1" Expression="TU1" Name="TE1" ID="1"/>
+   </Trigger>
+  </Dataset>
+ </Core>
+</Project>

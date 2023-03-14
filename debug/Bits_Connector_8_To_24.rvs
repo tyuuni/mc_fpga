@@ -1,0 +1,59 @@
+<Project ModBy="Analyzer" Name="/home/wenchao/repo/fpga/debug/Bits_Connector_8_To_24.rvs" Date="2023-03-14">
+ <Core Name="Top_LA0">
+  <Setting>
+   <Capture SamplesPerTrig="4096" NumTrigsCap="1"/>
+   <Event EventCnt="0" CntEnableRun="0"/>
+   <TrigSetting PreTrgSamples="" AND_ALL="0" PostTrgSamples="" TURadix="0"/>
+  </Setting>
+  <Dataset Name="Base">
+   <Trace>
+    <Sig Name="cross_axis_command_connector/i_data_ready"/>
+    <Bus Name="cross_axis_command_connector/i_data_bits" Radix="0">
+     <Sig Name="cross_axis_command_connector/i_data_bits:0"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:1"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:2"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:3"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:4"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:5"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:6"/>
+     <Sig Name="cross_axis_command_connector/i_data_bits:7"/>
+    </Bus>
+    <Sig Name="cross_axis_command_connector/o_data_ready"/>
+    <Bus Name="cross_axis_command_connector/o_data_bits" Radix="0">
+     <Sig Name="cross_axis_command_connector/o_data_bits:0"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:1"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:2"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:3"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:4"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:5"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:6"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:7"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:8"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:9"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:10"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:11"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:12"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:13"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:14"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:15"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:16"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:17"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:18"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:19"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:20"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:21"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:22"/>
+     <Sig Name="cross_axis_command_connector/o_data_bits:23"/>
+    </Bus>
+    <Bus Name="cross_axis_command_connector/count" Radix="0">
+     <Sig Name="cross_axis_command_connector/count:0"/>
+     <Sig Name="cross_axis_command_connector/count:1"/>
+    </Bus>
+   </Trace>
+   <Trigger>
+    <TU Operator="0" Name="TU1" ID="1" Value="1" Radix="0"/>
+    <TE Enable="1" Expression="TU1" Name="TE1" ID="1"/>
+   </Trigger>
+  </Dataset>
+ </Core>
+</Project>

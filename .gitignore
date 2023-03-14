@@ -14,3 +14,7 @@ MotionControl.ccl
 src/ip/*
 !src/ip/*.lpc
 !src/ip/*.ipx
+
+debug/*
+!debug/*.rvl
+!debug/*.rvs

@@ -1,0 +1,60 @@
+<Project ModBy="Analyzer" Name="/home/wenchao/repo/fpga/debug/Motion_Command_Carrier.rvs" Date="2023-03-14">
+ <Core Name="Top_LA0">
+  <Setting>
+   <Capture SamplesPerTrig="4096" NumTrigsCap="1"/>
+   <Event EventCnt="0" CntEnableRun="0"/>
+   <TrigSetting PreTrgSamples="" AND_ALL="0" PostTrgSamples="" TURadix="0"/>
+  </Setting>
+  <Dataset Name="Base">
+   <Trace>
+    <Sig Name="motion_bufferring_command_carrier/i_instruction_ready"/>
+    <Bus Name="motion_bufferring_command_carrier/i_instruction_bits" Radix="0">
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:0"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:1"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:2"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:3"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:4"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:5"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:6"/>
+     <Sig Name="motion_bufferring_command_carrier/i_instruction_bits:7"/>
+    </Bus>
+    <Sig Name="motion_bufferring_command_carrier/o_cross_axis_selected"/>
+    <Bus Name="motion_bufferring_command_carrier/o_selected_axis_no" Radix="0">
+     <Sig Name="motion_bufferring_command_carrier/o_selected_axis_no:0"/>
+     <Sig Name="motion_bufferring_command_carrier/o_selected_axis_no:1"/>
+     <Sig Name="motion_bufferring_command_carrier/o_selected_axis_no:2"/>
+    </Bus>
+    <Bus Name="motion_bufferring_command_carrier/o_instruction_bits" Radix="0">
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:0"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:1"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:2"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:3"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:4"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:5"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:6"/>
+     <Sig Name="motion_bufferring_command_carrier/o_instruction_bits:7"/>
+    </Bus>
+    <Bus Name="motion_bufferring_command_carrier/state" Radix="0">
+     <Sig Name="motion_bufferring_command_carrier/state:0"/>
+     <Sig Name="motion_bufferring_command_carrier/state:1"/>
+    </Bus>
+    <Bus Name="motion_bufferring_command_carrier/selected_axis_no" Radix="0">
+     <Sig Name="motion_bufferring_command_carrier/selected_axis_no:0"/>
+     <Sig Name="motion_bufferring_command_carrier/selected_axis_no:1"/>
+     <Sig Name="motion_bufferring_command_carrier/selected_axis_no:2"/>
+    </Bus>
+    <Bus Name="motion_bufferring_command_carrier/buffered_count" Radix="0">
+     <Sig Name="motion_bufferring_command_carrier/buffered_count:0"/>
+     <Sig Name="motion_bufferring_command_carrier/buffered_count:1"/>
+     <Sig Name="motion_bufferring_command_carrier/buffered_count:2"/>
+     <Sig Name="motion_bufferring_command_carrier/buffered_count:3"/>
+     <Sig Name="motion_bufferring_command_carrier/buffered_count:4"/>
+    </Bus>
+   </Trace>
+   <Trigger>
+    <TU Operator="0" Name="TU1" ID="1" Value="1" Radix="0"/>
+    <TE Enable="1" Expression="TU1" Name="TE1" ID="1"/>
+   </Trigger>
+  </Dataset>
+ </Core>
+</Project>

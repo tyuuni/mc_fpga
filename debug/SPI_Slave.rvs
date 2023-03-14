@@ -1,0 +1,44 @@
+<Project ModBy="Inserter" Name="/home/wenchao/repo/fpga/debug/SPI_Slave.rvl" Date="2023-03-14">
+    <Core Name="Top_LA0">
+        <Setting>
+            <Capture SamplesPerTrig="4096" NumTrigsCap="1"/>
+            <Event EventCnt="0" CntEnableRun="0"/>
+            <TrigSetting PreTrgSamples="" AND_ALL="0" PostTrgSamples="" TURadix="0"/>
+        </Setting>
+        <Dataset Name="Base">
+            <Trace>
+                <Sig Name="spi_instance/i_spi_clock"/>
+                <Sig Name="spi_instance/i_spi_mosi"/>
+                <Sig Name="spi_instance/i_spi_slave_select"/>
+                <Sig Name="spi_instance/o_spi_miso"/>
+                <Bus Name="spi_instance/o_rx_data_bits" Radix="0">
+                    <Sig Name="spi_instance/o_rx_data_bits:0"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:1"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:2"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:3"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:4"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:5"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:6"/>
+                    <Sig Name="spi_instance/o_rx_data_bits:7"/>
+                </Bus>
+                <Sig Name="spi_instance/o_rx_data_valid"/>
+                <Sig Name="spi_instance/o_tx_acknowldged"/>
+                <Sig Name="spi_instance/i_tx_data_valid"/>
+                <Bus Name="spi_instance/i_tx_data_bits" Radix="0">
+                    <Sig Name="spi_instance/i_tx_data_bits:0"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:1"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:2"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:3"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:4"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:5"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:6"/>
+                    <Sig Name="spi_instance/i_tx_data_bits:7"/>
+                </Bus>
+            </Trace>
+            <Trigger>
+                <TU Operator="0" Name="TU1" ID="1" Value="1" Radix="0"/>
+                <TE Enable="1" Expression="TU1" Name="TE1" ID="1"/>
+            </Trigger>
+        </Dataset>
+    </Core>
+</Project>
