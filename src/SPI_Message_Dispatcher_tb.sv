@@ -12,15 +12,14 @@ module tb_SPI_SPI_Message_Dispatcher;
     wire o_is_top_level_command;
     wire o_is_motion_bufferring_command;
     wire [7:0] o_data_bits;
-    wire d_is_valid;
     wire [1:0] d_state;
     wire [3:0] d_count;
 
     always #(sys_clk_period_ns / 2) sys_clock = ~sys_clock;
 
     task displayAll();
-        $display("time %0t: sys clock: %b, in ready: %b, in bits: %2x, \n\tis top: %b, is motion: %b, out bits: %2x, is valid: %b, state: %2b, count: %d",
-            $time, sys_clock, i_data_ready, i_data_bits, o_is_top_level_command, o_is_motion_bufferring_command, o_data_bits, d_is_valid, d_state, d_count);
+        $display("time %0t: sys clock: %b, in ready: %b, in bits: %2x, \n\tis top: %b, is motion: %b, out bits: %2x, state: %2b, count: %d",
+            $time, sys_clock, i_data_ready, i_data_bits, o_is_top_level_command, o_is_motion_bufferring_command, o_data_bits, d_state, d_count);
     endtask
 
     `TEST_SUITE begin
@@ -29,7 +28,7 @@ module tb_SPI_SPI_Message_Dispatcher;
             sys_clock = 1'b0;
         end
 
-        `TEST_CASE("should output top level command correctly") begin
+        `TEST_CASE("should output top-level command correctly") begin
             @(negedge sys_clock);
             i_data_ready = 1'b1;
             i_data_bits = 8'b01101111;
@@ -105,6 +104,106 @@ module tb_SPI_SPI_Message_Dispatcher;
             `CHECK_EQUAL(o_data_bits, 8'hE8);
 
         end
+
+        `TEST_CASE("should be able to handle consecutive commands -- bufferring after top-level") begin
+            @(negedge sys_clock);
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h00;
+            displayAll();
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b0);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h01;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h00);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h02;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h01);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h03;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h02);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h81;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h03);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'hff;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b0);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b1);
+            `CHECK_EQUAL(o_data_bits, 8'h81);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h03;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b0);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b1);
+            `CHECK_EQUAL(o_data_bits, 8'hff);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'hE8;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b0);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b1);
+            `CHECK_EQUAL(o_data_bits, 8'h03);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h01;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b0);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b1);
+            `CHECK_EQUAL(o_data_bits, 8'hE8);
+        end
     end
 
     SPI_Message_Dispatcher test_instance (
@@ -114,7 +213,6 @@ module tb_SPI_SPI_Message_Dispatcher;
         .o_is_top_level_command(o_is_top_level_command),
         .o_is_motion_bufferring_command(o_is_motion_bufferring_command),
         .o_data_bits(o_data_bits),
-        .d_is_valid(d_is_valid),
         .d_state(d_state),
         .d_count(d_count)
     );

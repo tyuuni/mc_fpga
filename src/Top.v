@@ -57,35 +57,26 @@ module Top(
         .o_data_bits(top_level_command_bits)
     );
 
-    wire cross_axis_motion_command_ready;
+    wire cross_axis_command_ready;
+    wire [23:0] cross_axis_command_bits;
     wire [2:0] selected_axis_no;
-    wire [7:0] motion_bufferring_command_bits;
+    wire [127:0] single_axis_command_bits;
 
     Motion_Command_Carrier motion_bufferring_command_carrier(
         .i_sys_clock(i_sys_clock),
         .i_instruction_ready(dispatched_motion_bufferring_command_flag),
         .i_instruction_bits(dispatched_spi_message),
-        .o_cross_axis_selected(cross_axis_motion_command_ready),
+        .o_cross_axis_selected(cross_axis_command_ready),
+        .o_cross_axis_command_bits(cross_axis_command_bits),
         .o_selected_axis_no(selected_axis_no),
-        .o_instruction_bits(motion_bufferring_command_bits)
-    );
-
-    wire connected_cross_axis_motion_command_ready;
-    wire [23:0] connected_cross_axis_motion_command_bits;
-
-    Bits_Connector_8_To_24 cross_axis_command_connector(
-        .i_sys_clock(i_sys_clock),
-        .i_data_ready(cross_axis_motion_command_ready),
-        .i_data_bits(motion_bufferring_command_bits),
-        .o_data_ready(connected_cross_axis_motion_command_ready),
-        .o_data_bits(connected_cross_axis_motion_command_bits)
+        .o_single_axis_command_bits(single_axis_command_bits)
     );
 
     SPI_Replier spi_replier (
         .i_sys_clock(i_sys_clock),
         .i_spi_tx_acknowledged(spi_tx_ack),
-        .i_reply_data_ready(connected_cross_axis_motion_command_ready),
-        .i_reply_data_bits(connected_cross_axis_motion_command_bits),
+        .i_reply_data_ready(cross_axis_command_ready),
+        .i_reply_data_bits(cross_axis_command_bits),
         .o_spi_tx_ready(spi_tx_ready),
         .o_spi_tx_bits(spi_tx_bits)
     );

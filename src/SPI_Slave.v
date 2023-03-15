@@ -48,15 +48,17 @@ module SPI_Slave(
 
     assign o_rx_data_valid = recieved_data_count[3];
     assign o_rx_data_bits = recieved_data_bits;
+
+    // 下个时钟之前
     assign o_tx_acknowldged = transmitted_tx_bit_count[3];
     assign o_spi_miso = tx_data_bits[7];
 
     initial begin
-        recieved_data_count <= 4'b0000;
-        recieved_data_bits <= 8'b00000000;
+        recieved_data_count <= 4'd0;
+        recieved_data_bits <= 8'h00;
         sampled_rx_bit <= 1'b0;
         is_under_tx_transmission <= 1'b0;
-        transmitted_tx_bit_count <= 4'b0000;
+        transmitted_tx_bit_count <= 4'd0;
         sampled_spi_clock <= INACTIVE_SPI_CLOCK;
         sampled_slave_select <= INACTIVE_SLAVE_SELECT;
     end
@@ -78,11 +80,12 @@ module SPI_Slave(
 
     always @(posedge i_sys_clock) begin
         if (is_under_tx_transmission) begin
+            // 发送完之后停一拍，可以让i_tx_data_valid在ack之后一拍变低
             if (o_tx_acknowldged) begin
                 is_under_tx_transmission <= 1'b0;
-                transmitted_tx_bit_count <= 4'b0000;
+                transmitted_tx_bit_count <= 4'd0;
             end else begin
-                if (!sampled_slave_select && is_spi_clock_failing_edge) begin
+                if (!sampled_slave_select && is_spi_clock_rising_edge) begin
                     transmitted_tx_bit_count <= transmitted_tx_bit_count + 1;
                     tx_data_bits <= {tx_data_bits[6:0], 1'b0};
                 end

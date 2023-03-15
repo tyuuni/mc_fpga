@@ -24,6 +24,9 @@
         <Source name="src/utility/Bits_Connector_8_To_24.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
+        <Source name="src/utility/Bits_Connector_8_To_128.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
             <Options/>
         </Source>

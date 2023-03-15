@@ -37,9 +37,9 @@ module tb_SPI_Slave;
 
     task displayAll();
         $display("time %0t: sys clock: %b, spi clock %b, mosi %b, spi ss %b", $time, sys_clock, spi_clock, spi_mosi, spi_slave_select);
-        $display("\tspi rx -- sampled clk: %4b, cs: %b, rx_bit: %b, rx_cnt: %4b, rx_data_valid %b, rx_data_byte %8b",
+        $display("\tspi rx -- sampled clk: %4b, cs: %b, rx_bit: %b, rx_cnt: %d, rx_data_valid %b, rx_data_byte %8b",
             d_sampled_spi_clock, d_sampled_slave_select, d_sampled_rx_bit, d_recieved_data_count, rx_data_valid, rx_data_byte);
-        $display("\tspi tx -- valid: %b, bits: %4b, under tx: %b, tx cnt: %8b, ack: %b, miso: %b",
+        $display("\tspi tx -- valid: %b, bits: %4b, under tx: %b, tx cnt: %d, ack: %b, miso: %b",
             i_tx_data_valid, i_tx_data_bits, d_is_under_tx_transmission, d_transmitted_tx_bit_count, o_tx_acknowldged, spi_miso);
     endtask
 
@@ -90,6 +90,8 @@ module tb_SPI_Slave;
             i_tx_data_valid = 1'b1;
             spi_slave_select = 1'b0;
             i_tx_data_bits = 8'b11001001;
+            displayAll();
+
             @(posedge spi_clock);
             displayAll();
             `CHECK_EQUAL(o_tx_acknowldged, 1'b0);
@@ -118,17 +120,27 @@ module tb_SPI_Slave;
             displayAll();
             `CHECK_EQUAL(o_tx_acknowldged, 1'b0);
             `CHECK_EQUAL(spi_miso, 1'b0);
+
             @(posedge spi_clock);
             displayAll();
+            // 在最后一位发出的时候就可以通知其他模块准备好
             `CHECK_EQUAL(o_tx_acknowldged, 1'b0);
             `CHECK_EQUAL(spi_miso, 1'b1);
-            @(posedge spi_clock);
+
+            @(posedge sys_clock);
             displayAll();
+
+            @(posedge sys_clock);
+            displayAll();
+
+            @(posedge sys_clock);
+            `CHECK_EQUAL(o_tx_acknowldged, 1'b0);
+
             @(posedge sys_clock);
             displayAll();
             `CHECK_EQUAL(o_tx_acknowldged, 1'b1);
+
             @(posedge sys_clock);
-            displayAll();
             `CHECK_EQUAL(o_tx_acknowldged, 1'b0);
         end
     end
