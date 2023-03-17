@@ -15,16 +15,22 @@
         <Source name="src/SPI_Message_Dispatcher.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/utility/Bits_Connector_8_To_32.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/Motion_Command_Carrier.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/utility/Bits_Connector_8_To_24.v" type="Verilog" type_short="Verilog">
+        <Source name="src/Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/utility/Bits_Connector_8_To_128.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Bits_Connector_8_To_64.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Bits_Connector_8_To_32.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Bits_Connector_8_To_24.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">

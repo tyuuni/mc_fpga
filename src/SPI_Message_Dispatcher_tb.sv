@@ -37,7 +37,6 @@ module tb_SPI_SPI_Message_Dispatcher;
             @(posedge sys_clock);
             displayAll();
 
-
             @(negedge sys_clock);
             displayAll();
             i_data_ready = 1'b0;
@@ -152,13 +151,57 @@ module tb_SPI_SPI_Message_Dispatcher;
             @(negedge sys_clock);
             displayAll();
             i_data_ready = 1'b1;
-            i_data_bits = 8'h81;
+            i_data_bits = 8'h04;
 
             @(posedge sys_clock);
             displayAll();
             `CHECK_EQUAL(o_is_top_level_command, 1'b1);
             `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
             `CHECK_EQUAL(o_data_bits, 8'h03);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h05;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h04);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h06;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h05);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h07;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h06);
+
+            @(negedge sys_clock);
+            displayAll();
+            i_data_ready = 1'b1;
+            i_data_bits = 8'h81;
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_is_top_level_command, 1'b1);
+            `CHECK_EQUAL(o_is_motion_bufferring_command, 1'b0);
+            `CHECK_EQUAL(o_data_bits, 8'h07);
 
             @(negedge sys_clock);
             displayAll();

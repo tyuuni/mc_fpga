@@ -49,7 +49,7 @@ module Top(
     wire top_level_command_ready;
     wire [31:0] top_level_command_bits;
 
-    Bits_Connector_8_To_32 top_level_command_connector(
+    Bits_Connector_8_To_64 top_level_command_connector(
         .i_sys_clock(i_sys_clock),
         .i_data_ready(dispatched_top_level_command_flag),
         .i_data_bits(dispatched_spi_message),
