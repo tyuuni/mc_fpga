@@ -17,7 +17,7 @@ module Bits_Connector_8_To_64(
 
     always @(posedge i_sys_clock) begin
         if (i_data_ready) begin
-            count <= o_data_ready ? 4'd0 : count + 1;
+            count <= o_data_ready ? 4'd1 : count + 1;
             o_data_bits <= {o_data_bits[55:0], i_data_bits};
         end if (o_data_ready) begin
             count <= 4'd0;

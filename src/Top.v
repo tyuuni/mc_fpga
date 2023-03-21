@@ -5,7 +5,14 @@ module Top(
     input i_spi_clock,
     output o_spi_miso,
     input i_spi_mosi,
-    input i_spi_ss        // active low
+    input i_spi_ss,        // active low
+
+    output o_pulse,
+    output o_direction
+
+    // ,
+    // output [1:0] d_motor_pre_examiner_state,
+    // output [31:0] d_motor_pre_examiner_period_counter
 );
 
     wire i_tx_data_valid;
@@ -47,7 +54,7 @@ module Top(
     );
 
     wire top_level_command_ready;
-    wire [31:0] top_level_command_bits;
+    wire [63:0] top_level_command_bits;
 
     Bits_Connector_8_To_64 top_level_command_connector(
         .i_sys_clock(i_sys_clock),
@@ -56,6 +63,96 @@ module Top(
         .o_data_ready(top_level_command_ready),
         .o_data_bits(top_level_command_bits)
     );
+
+    wire pre_exam_config;
+    wire [31:0] pre_exam_period;
+    wire [15:0] pre_exam_pulse_width;
+    wire pre_exam_positive_direction_voltage_polarity;
+    wire pre_exam_pulse_enabling_voltage_polarity;
+
+    wire pre_exam_config_acceleration;
+    wire [7:0] pre_exam_acceleration;
+    wire [7:0] pre_exam_deceleration;
+    wire [15:0] pre_exam_max_speed;
+
+    wire pre_exam_config_direction_and_length;
+    wire pre_exam_move_along_positive_direction;
+    wire [31:0] pre_exam_length_at_max_speed;
+
+    wire pre_exam_start;
+    wire pre_exam_stop;
+
+    TopLevelCommandDecoder top_level_decoder(
+        .i_sys_clock(i_sys_clock),
+        .i_instruction_ready(top_level_command_ready),
+        .i_instruction_bits(top_level_command_bits),
+
+        .o_pre_exam_config(pre_exam_config),
+        .o_pre_exam_period(pre_exam_period),
+        .o_pre_exam_pulse_width(pre_exam_pulse_width),
+        .o_pre_exam_positive_direction_voltage_polarity(pre_exam_positive_direction_voltage_polarity),
+        .o_pre_exam_pulse_enabling_voltage_polarity(pre_exam_pulse_enabling_voltage_polarity),
+
+        .o_pre_exam_config_acceleration(pre_exam_config_acceleration),
+        .o_pre_exam_acceleration(pre_exam_acceleration),
+        .o_pre_exam_deceleration(pre_exam_deceleration),
+        .o_pre_exam_max_speed(pre_exam_max_speed),
+
+        .o_pre_exam_config_direction_and_length(pre_exam_config_direction_and_length),
+        .o_pre_exam_move_along_positive_direction(pre_exam_move_along_positive_direction),
+        .o_pre_exam_length_at_max_speed(pre_exam_length_at_max_speed),
+
+        .o_pre_exam_start(pre_exam_start),
+        .o_pre_exam_stop(pre_exam_stop)
+    );
+
+    wire motor_pre_examiner_enable_pulse_output;
+    wire motor_pre_examiner_in_positive_direction;
+    wire [15:0] motor_pre_examiner_speed;
+
+    Motor_Pre_Examiner motor_pre_examiner(
+        .i_config_clock(i_sys_clock),
+        .i_config_ppi_data_ready(pre_exam_config),
+        .i_config_period(pre_exam_period),
+        .i_config_pulse_width(),
+
+        .i_config_velocity_ready(pre_exam_config_acceleration),
+        .i_config_max_speed(pre_exam_max_speed),
+        .i_config_acceleration(pre_exam_acceleration),
+        .i_config_deceleration(pre_exam_deceleration),
+
+        .i_config_length_ready(pre_exam_config_direction_and_length),
+        .i_config_in_positive_direction(pre_exam_move_along_positive_direction),
+        .i_config_length_at_max_speed(pre_exam_length_at_max_speed),
+
+        .i_sys_clock(i_sys_clock),
+        .i_start(pre_exam_start),
+        .i_stop(pre_exam_stop),
+
+        .o_enable_pulse_output(motor_pre_examiner_enable_pulse_output),
+        .o_in_positive_direction(motor_pre_examiner_in_positive_direction),
+        .o_speed(motor_pre_examiner_speed),
+        .o_position()
+    );
+
+    Periodical_Pulse_Issuer motor_pre_examiner_pulse_issuer(
+        .i_config_clock(i_sys_clock),
+        .i_config_period(),
+        .i_config_data_ready(pre_exam_config),
+        .i_config_pulse_width(pre_exam_pulse_width),
+        .i_config_positive_direction_voltage_polarity(pre_exam_positive_direction_voltage_polarity),
+        .i_config_pulse_enabling_voltage_polarity(pre_exam_pulse_enabling_voltage_polarity),
+
+        .i_sys_clock(i_sys_clock),
+        .i_output_enable(motor_pre_examiner_enable_pulse_output),
+        .i_pulses_to_emit(motor_pre_examiner_speed),
+        .i_is_positive_direction(motor_pre_examiner_in_positive_direction),
+
+        .o_pulse(o_pulse),
+        .o_direction(o_direction)
+    );
+
+
 
     wire cross_axis_command_ready;
     wire [23:0] cross_axis_command_bits;
@@ -75,8 +172,8 @@ module Top(
     SPI_Replier spi_replier (
         .i_sys_clock(i_sys_clock),
         .i_spi_tx_acknowledged(spi_tx_ack),
-        .i_reply_data_ready(cross_axis_command_ready),
-        .i_reply_data_bits(cross_axis_command_bits),
+        .i_reply_data_ready(top_level_command_ready),
+        .i_reply_data_bits(top_level_command_bits),
         .o_spi_tx_ready(spi_tx_ready),
         .o_spi_tx_bits(spi_tx_bits)
     );

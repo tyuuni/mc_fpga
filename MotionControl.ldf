@@ -18,9 +18,6 @@
         <Source name="src/Motion_Command_Carrier.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/utility/Bits_Connector_8_To_128.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -31,6 +28,15 @@
             <Options/>
         </Source>
         <Source name="src/utility/Bits_Connector_8_To_24.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/TopLevelCommandDecoder.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Motor_Pre_Examiner.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
