@@ -11,9 +11,16 @@ vunit_out/
 transcript
 MotionControl.ccl
 
-src/ip/*
-!src/ip/*.lpc
-!src/ip/*.ipx
+src/ip/*.edn
+src/ip/*.naf
+src/ip/*.sort
+src/ip/*.srp
+src/ip/*.sym
+src/ip/*.tcl
+src/ip/*.vhd
+src/ip/*.txt
+src/ip/tb_*.v
+src/ip/*_tmpl.v
 
 debug/*
 !debug/*.rvl

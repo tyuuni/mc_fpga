@@ -1,3 +1,5 @@
+rvl_alias "i_sys_clock" "i_sys_clock";
+RVL_ALIAS "i_sys_clock" "i_sys_clock"; 
 BLOCK RESETPATHS ;
 BLOCK ASYNCPATHS ;
 LOCATE COMP "i_spi_ss" SITE "65" ;
@@ -5,3 +7,6 @@ LOCATE COMP "o_spi_miso" SITE "73" ;
 LOCATE COMP "i_sys_clock" SITE "5" ;
 LOCATE COMP "i_spi_clock" SITE "61" ;
 LOCATE COMP "i_spi_mosi" SITE "68" ;
+BLOCK JTAGPATHS ;
+LOCATE COMP "o_motor_pre_examiner_direction" SITE "60" ;
+LOCATE COMP "o_motor_pre_examiner_pulse" SITE "62" ;

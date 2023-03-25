@@ -7,12 +7,8 @@ module Top(
     input i_spi_mosi,
     input i_spi_ss,        // active low
 
-    output o_pulse,
-    output o_direction
-
-    // ,
-    // output [1:0] d_motor_pre_examiner_state,
-    // output [31:0] d_motor_pre_examiner_period_counter
+    output o_motor_pre_examiner_pulse,
+    output o_motor_pre_examiner_direction
 );
 
     wire i_tx_data_valid;
@@ -148,8 +144,8 @@ module Top(
         .i_pulses_to_emit(motor_pre_examiner_speed),
         .i_is_positive_direction(motor_pre_examiner_in_positive_direction),
 
-        .o_pulse(o_pulse),
-        .o_direction(o_direction)
+        .o_pulse(o_motor_pre_examiner_pulse),
+        .o_direction(o_motor_pre_examiner_direction)
     );
 
 
