@@ -1,4 +1,4 @@
-`define CROSS_AXIS_COMMAND_SIZE_IN_BYTES 8
+`define CROSS_AXIS_COMMAND_SIZE_IN_BYTES 10
 `define SINGLE_AXIS_COMMAND_SIZE_IN_BYTES 20
 
 module Motion_Command_Carrier(
@@ -60,7 +60,7 @@ module Motion_Command_Carrier(
             IDLE_STATE: begin
                 if (i_instruction_ready && i_instruction_bits == 8'h81) begin
                     state <= BUFFERING_CROSS_COMMAND_STATE;
-                    buffered_count <= 5'd0;
+                    buffered_count <= 0;
                     cross_axis_selected <= 1'b0;
                 end
             end
@@ -89,11 +89,9 @@ module Motion_Command_Carrier(
             BUFFERING_SINGLE_AXIS_STATE: begin
                 if (i_instruction_ready) begin
                     buffered_count <= next_count;
+                    single_axis_data_selected <= 1'b1;
                     if (next_count == `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) begin
                         state <= AWAITING_SINGLE_AXIS_BUFFERING_STATE;
-                        single_axis_data_selected <= 1'b0;
-                    end else begin
-                        single_axis_data_selected <= 1'b1;
                     end
                 end else begin
                     single_axis_data_selected <= 1'b0;
@@ -107,7 +105,7 @@ module Motion_Command_Carrier(
         .i_sys_clock(i_sys_clock),
         .i_data_ready(cross_axis_selected),
         .i_data_bits(instruction_bits),
-        .o_data_ready(o_cross_axis_selected),
+        .o_data_ready(o_cross_axis_command_ready),
         .o_data_bits(o_cross_axis_command_bits)
     );
 

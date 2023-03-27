@@ -29,7 +29,6 @@ module Bits_Connector_Byte_To_N_Bytes #(
             o_data_ready <= next_count == N;
         end if (o_data_ready) begin
             o_data_ready <= 0;
-            count <= 0;
         end
     end
 endmodule

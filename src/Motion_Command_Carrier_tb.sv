@@ -4,7 +4,7 @@
 
 module tb_Motion_Command_Carrier;
     localparam integer sys_clk_period_ns = 10;
-    localparam cross_axis_command_size_in_bytes = 8;
+    localparam cross_axis_command_size_in_bytes = 10;
     localparam single_axis_command_size_in_bytes = 20;
 
     integer j;
@@ -32,7 +32,7 @@ module tb_Motion_Command_Carrier;
     task displayAll();
         $display("time %0t: sys clock: %b, in ready: %b, in bits: 0x%2x",
             $time, sys_clock, i_instruction_ready, i_instruction_bits);
-        $display("\toutput: cross axis: %b, cross bits: 0x%16x, single: %b, single bits: 0x%40x",
+        $display("\toutput: cross axis: %b, cross bits: 0x%020x, single: %b, single bits: 0x%040x",
             o_cross_axis_command_ready, o_cross_axis_command_bits, o_single_axis_command_ready, o_single_axis_command_bits);
         $display("\tdebug: valid: %1b, state: %2b, cnt: %d, single selected: %1b, cross selected: %1b",
             d_is_valid, d_state, d_buffered_count, d_single_axis_selected, d_cross_axis_selected);
@@ -160,7 +160,7 @@ module tb_Motion_Command_Carrier;
             displayAll();
             // 本来应该在这个时钟出来的，因为加了Bits_Connector顺延到下个时钟
             `CHECK_EQUAL(o_cross_axis_command_ready, 1'b0);
-            // `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
+            `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
 
             // motion type
             @(negedge sys_clock);
@@ -171,8 +171,8 @@ module tb_Motion_Command_Carrier;
             @(posedge sys_clock);
             displayAll();
             `CHECK_EQUAL(o_cross_axis_command_ready, 1'b1);
-            // `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
-            `CHECK_EQUAL(o_cross_axis_command_bits, 64'h000103E8010203040506);
+            `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
+            `CHECK_EQUAL(o_cross_axis_command_bits, 80'h000103E8010203040506);
 
             // motion io
             @(negedge sys_clock);
@@ -187,9 +187,37 @@ module tb_Motion_Command_Carrier;
 
 
             for (j = 0; j < 18; j = j + 1) begin
+                @(negedge sys_clock);
+                displayAll();
+                i_instruction_ready = 1'b1;
+                i_instruction_bits = j + 128;
 
+                @(posedge sys_clock);
+                displayAll();
+                `CHECK_EQUAL(o_cross_axis_command_ready, 1'b0);
+                `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
             end
 
+            @(negedge sys_clock);
+            displayAll();
+            i_instruction_ready = 1'b0;
+
+            @(posedge sys_clock);
+            displayAll();
+            // 本来应该在这个时钟出来的，因为加了Bits_Connector顺延到下个时钟
+            `CHECK_EQUAL(o_cross_axis_command_ready, 1'b0);
+            `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_cross_axis_command_ready, 1'b0);
+            `CHECK_EQUAL(o_single_axis_command_ready, 1'b1);
+            `CHECK_EQUAL(o_single_axis_command_bits, 160'h00ff808182838485868788898a8b8c8d8e8f9091);
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_cross_axis_command_ready, 1'b0);
+            `CHECK_EQUAL(o_single_axis_command_ready, 1'b0);
         end
     end
 
