@@ -2,7 +2,7 @@
 
 `timescale 1ns / 1ns
 
-module tb_SPI_SPI_Message_Dispatcher;
+module tb_SPI_Message_Dispatcher;
     localparam integer sys_clk_period_ns = 10;
 
     reg sys_clock;
@@ -249,7 +249,10 @@ module tb_SPI_SPI_Message_Dispatcher;
         end
     end
 
-    SPI_Message_Dispatcher test_instance (
+    SPI_Message_Dispatcher #(
+        .TOP_LEVEL_COMMAND_SIZE_IN_BYTES(8),
+        .MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES(16)
+    ) test_instance (
         .i_sys_clock(sys_clock),
         .i_data_ready(i_data_ready),
         .i_data_bits(i_data_bits),

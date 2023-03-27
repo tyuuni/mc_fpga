@@ -1,4 +1,10 @@
+`define TOP_COMMAND_SIZE_IN_BYTES 8
+`define MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES 20
 
+`define CROSS_AXIS_COMMAND_SIZE_IN_BYTES 8
+`define SINGLE_AXIS_COMMAND_SIZE_IN_BYTES 20
+
+// TODO: 协议参数使用统一宏定义
 module Top(
     input i_sys_clock,
 
@@ -40,7 +46,10 @@ module Top(
     wire dispatched_top_level_command_flag;
     wire dispatched_motion_bufferring_command_flag;
 	
-	SPI_Message_Dispatcher spi_message_dispatcher (
+	SPI_Message_Dispatcher #(
+        .TOP_LEVEL_COMMAND_SIZE_IN_BYTES(`TOP_COMMAND_SIZE_IN_BYTES),
+        .MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES(`MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES)
+    ) spi_message_dispatcher (
         .i_sys_clock(i_sys_clock),
         .i_data_ready(spi_rx_data_valid),
         .i_data_bits(spi_rx_data_bits),
@@ -50,9 +59,9 @@ module Top(
     );
 
     wire top_level_command_ready;
-    wire [63:0] top_level_command_bits;
+    wire [8 * (`TOP_COMMAND_SIZE_IN_BYTES) - 1:0] top_level_command_bits;
 
-    Bits_Connector_8_To_64 top_level_command_connector(
+    Bits_Connector_Byte_To_N_Bytes #(.N(`TOP_COMMAND_SIZE_IN_BYTES)) top_level_command_connector(
         .i_sys_clock(i_sys_clock),
         .i_data_ready(dispatched_top_level_command_flag),
         .i_data_bits(dispatched_spi_message),
@@ -151,17 +160,17 @@ module Top(
 
 
     wire cross_axis_command_ready;
-    wire [23:0] cross_axis_command_bits;
-    wire [2:0] selected_axis_no;
-    wire [127:0] single_axis_command_bits;
+    wire single_axis_command_ready;
+    wire [8 * (`CROSS_AXIS_COMMAND_SIZE_IN_BYTES) - 1:0] cross_axis_command_bits;
+    wire [8 * (`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) - 1:0] single_axis_command_bits;
 
     Motion_Command_Carrier motion_bufferring_command_carrier(
         .i_sys_clock(i_sys_clock),
         .i_instruction_ready(dispatched_motion_bufferring_command_flag),
         .i_instruction_bits(dispatched_spi_message),
-        .o_cross_axis_selected(cross_axis_command_ready),
+        .o_cross_axis_command_ready(cross_axis_command_ready),
         .o_cross_axis_command_bits(cross_axis_command_bits),
-        .o_selected_axis_no(selected_axis_no),
+        .o_single_axis_command_ready(single_axis_command_ready),
         .o_single_axis_command_bits(single_axis_command_bits)
     );
 

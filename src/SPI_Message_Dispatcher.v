@@ -1,6 +1,9 @@
 
 
-module SPI_Message_Dispatcher(
+module SPI_Message_Dispatcher #(
+    parameter TOP_LEVEL_COMMAND_SIZE_IN_BYTES = 8,
+    parameter MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES = 16
+)(
     input i_sys_clock,
     input i_data_ready,
     input [7:0] i_data_bits,
@@ -16,15 +19,13 @@ module SPI_Message_Dispatcher(
     reg [7:0] data_bits;
 
     localparam DISTINGUISHING_BIT = 7;
-    localparam TOP_LEVEL_COMMAND_COMMAND_SIZE_IN_BYTE = 5'd8;
-    localparam MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES = 5'd18;
 
     localparam IDLE_STATE = 2'b00;
     localparam DISPATCHING_TOP_LEVEL_CMD_STATE = 2'b10;
     localparam DISPATCHING_MOTION_BUFFERRING_CMD_STATE = 2'b11;
 
     reg [1:0] state;
-    reg [4:0] count;
+    reg [$clog2(MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES):0] count;
 
     assign d_state = state;
     assign d_count = count;
@@ -33,8 +34,7 @@ module SPI_Message_Dispatcher(
 
     initial begin
         state <= IDLE_STATE;
-        count <= 5'h0;
-        data_bits <= 8'h00;
+        count <= 0;
         o_is_top_level_command <= 1'b0;
         o_is_motion_bufferring_command <= 1'b0;
     end
@@ -46,7 +46,7 @@ module SPI_Message_Dispatcher(
     always @(posedge i_sys_clock) begin
         if (i_data_ready) begin
             if (state == IDLE_STATE
-                || (state == DISPATCHING_TOP_LEVEL_CMD_STATE && count == TOP_LEVEL_COMMAND_COMMAND_SIZE_IN_BYTE)
+                || (state == DISPATCHING_TOP_LEVEL_CMD_STATE && count == TOP_LEVEL_COMMAND_SIZE_IN_BYTES)
                 || (state == DISPATCHING_MOTION_BUFFERRING_CMD_STATE && count == MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES)) begin
                 if (i_data_bits[DISTINGUISHING_BIT]) begin
                     state <= DISPATCHING_MOTION_BUFFERRING_CMD_STATE;
