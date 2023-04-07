@@ -20,12 +20,12 @@ module Periodical_Pulse_Issuer (
     input [15:0] i_pulses_to_emit,
     input i_is_positive_direction,
 
-    output reg o_pulse,
+    output o_pulse,
     output reg o_direction,
 
     output [15:0] d_pulse_width,
     output d_positive_direction_voltage_polarity,
-    output d_config_pulse_enabling_voltage_polarity,
+    output d_pulse_enabling_voltage_polarity,
 
     output d_is_under_emitting,
     output d_is_emitting_enabling_part,
@@ -36,25 +36,24 @@ module Periodical_Pulse_Issuer (
     // 配置
     reg [15:0] pulse_width;
     reg positive_direction_enabling_voltage_polarity;
-    reg config_pulse_enabling_voltage_polarity;
+    reg pulse_enabling_voltage_polarity;
 
     assign d_pulse_width = pulse_width;
     assign d_positive_direction_voltage_polarity = positive_direction_enabling_voltage_polarity;
-    assign d_config_pulse_enabling_voltage_polarity = config_pulse_enabling_voltage_polarity;
+    assign d_pulse_enabling_voltage_polarity = pulse_enabling_voltage_polarity;
 
     initial begin
         pulse_width <= 16'b1;
-        o_pulse <= 1'b0;
         o_direction <= 1'b0;
         positive_direction_enabling_voltage_polarity <= 1'b0;
-        config_pulse_enabling_voltage_polarity <= 1'b0;
+        pulse_enabling_voltage_polarity <= 1'b0;
     end
 
     always @(posedge i_sys_clock) begin
         if (i_config_data_ready) begin
             pulse_width <= i_config_pulse_width;
             positive_direction_enabling_voltage_polarity <= i_config_positive_direction_voltage_polarity;
-            config_pulse_enabling_voltage_polarity <= i_config_pulse_enabling_voltage_polarity;
+            pulse_enabling_voltage_polarity <= i_config_pulse_enabling_voltage_polarity;
         end
     end
 
@@ -71,44 +70,40 @@ module Periodical_Pulse_Issuer (
     assign d_emitted_pulses = emitted_pulses;
     assign d_pulse_width_counter = pulse_width_counter;
 
+    wire [15:0] pulse_width_counter_plus_one = pulse_width_counter + 1;
+    wire [15:0] emitted_pulses_plus_one = emitted_pulses + 1;
+
     initial begin
         is_under_emitting <= 1'b0;
         emitted_pulses <= 16'd0;
     end
+    
+    assign o_pulse = is_under_emitting && emitted_pulses <= pulses_to_emit && is_emitting_enabling_part ? pulse_enabling_voltage_polarity : ~pulse_enabling_voltage_polarity;
 
     always @(posedge i_sys_clock) begin
         if (i_output_enable) begin
-            if (i_pulses_to_emit != 16'd0) begin
+            o_direction <= i_is_positive_direction ? positive_direction_enabling_voltage_polarity : ~positive_direction_enabling_voltage_polarity;
+            if (i_pulses_to_emit != 0) begin
                 is_under_emitting <= 1'b1;
                 is_emitting_enabling_part <= 1'b1;
                 pulses_to_emit <= i_pulses_to_emit;
-                emitted_pulses <= 16'd1;
-                pulse_width_counter <= 16'd1;
-                o_pulse <= config_pulse_enabling_voltage_polarity;
-                o_direction <= i_is_positive_direction ? positive_direction_enabling_voltage_polarity : ~positive_direction_enabling_voltage_polarity;
-            end else begin
-                is_under_emitting <= 1'b0;
-                o_pulse <= ~i_config_positive_direction_voltage_polarity;
+                emitted_pulses <= 0;
+                pulse_width_counter <= 0;
             end
         end else begin
             if (is_under_emitting) begin
-                if (pulse_width_counter == pulse_width) begin
-                    if (~is_emitting_enabling_part && emitted_pulses == pulses_to_emit) begin
-                        is_under_emitting <= 1'b0;
-                        pulse_width_counter <= 16'd0;
-                    end else begin
-                        o_pulse <= ~o_pulse;
-                        is_emitting_enabling_part <= ~is_emitting_enabling_part;
-                        pulse_width_counter <= 16'd1;
-                        if (~is_emitting_enabling_part) begin
-                            emitted_pulses <= emitted_pulses + 1;
+                if (pulse_width_counter_plus_one == pulse_width) begin
+                    is_emitting_enabling_part <= ~is_emitting_enabling_part;
+                    pulse_width_counter <= 16'd0;
+                    if (~is_emitting_enabling_part) begin
+                        emitted_pulses <= emitted_pulses_plus_one;
+                        if (emitted_pulses_plus_one == pulses_to_emit) begin
+                            is_under_emitting <= 1'b0;
                         end
                     end
                 end else begin
-                    pulse_width_counter <= pulse_width_counter + 1;
+                    pulse_width_counter <= pulse_width_counter_plus_one;
                 end
-            end else begin
-                o_pulse <= ~i_config_positive_direction_voltage_polarity;
             end
         end
     end
