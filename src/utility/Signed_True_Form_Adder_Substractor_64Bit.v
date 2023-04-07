@@ -1,3 +1,4 @@
+// deprecated
 
 `define SIGN_BIT 63
 `define VAlUE_BITS 62:0

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DiamondModule name="Multiplier_Unsigned_36x36" module="Multiplier" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 03 25 12:22:43.251" version="4.9" type="Module" synthesis="synplify" source_format="Verilog">
+  <Package>
+		<File name="Multiplier_Unsigned_36x36.lpc" type="lpc" modified="2023 03 25 12:22:41.000"/>
+		<File name="Multiplier_Unsigned_36x36.v" type="top_level_verilog" modified="2023 03 25 12:22:41.000"/>
+		<File name="Multiplier_Unsigned_36x36_tmpl.v" type="template_verilog" modified="2023 03 25 12:22:41.000"/>
+		<File name="tb_Multiplier_Unsigned_36x36_tmpl.v" type="testbench_verilog" modified="2023 03 25 12:22:41.000"/>
+  </Package>
+</DiamondModule>

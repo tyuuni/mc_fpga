@@ -1,10 +1,13 @@
 
+// 需要保证输出的信号横跨一个完整时钟周期
 module TopLevelCommandDecoder (
     input i_sys_clock,
     input i_instruction_ready,
     input [63:0] i_instruction_bits,
 
     // output
+    output o_reset,
+
     output o_meta_should_reply_with_version,
     output [31:0] o_meta_version_number,
 
@@ -30,6 +33,9 @@ module TopLevelCommandDecoder (
     output d_is_valid,
     output [63:0] d_instruction_bits
 );
+    localparam SPECIAL_COMMAND = 8'h00;
+    localparam SPECIAL_RESET = 8'h01;
+
     localparam VERSION_QUERY = 8'h01;
 
     localparam PRE_EXAM_BASIC_CONFIG = 8'h08;
@@ -39,11 +45,16 @@ module TopLevelCommandDecoder (
     localparam PRE_EXAM_STOP = 8'h0C;
     localparam PRE_EXAM_QUERY_POSITION_AND_SPEED = 8'h0D;
 
-    reg is_valid_instruction;
+    // 由于实际的i_instruction_ready间隔很大，所以只要延迟标记位即可
+    reg instruction_ready;
+    reg delayed_instruction_ready;
+    wire is_valid_instruction = ~instruction_ready & delayed_instruction_ready;
     reg [63:0] instruction_bits;
 
     assign d_is_valid = is_valid_instruction;
     assign d_instruction_bits = instruction_bits;
+
+    assign o_reset = is_valid_instruction && (instruction_bits[63:56] == SPECIAL_COMMAND) && (instruction_bits[55:48] == SPECIAL_RESET);
 
     assign o_meta_should_reply_with_version = is_valid_instruction && (instruction_bits[63:56] == VERSION_QUERY);
     assign o_meta_version_number = 32'h00010001;
@@ -67,13 +78,12 @@ module TopLevelCommandDecoder (
     assign o_pre_exam_stop = is_valid_instruction & (instruction_bits[63:56] == PRE_EXAM_STOP);
     assign o_pre_exam_query_position_and_speed = is_valid_instruction & (instruction_bits[63:56] == PRE_EXAM_QUERY_POSITION_AND_SPEED);
 
-    initial begin
-        is_valid_instruction = 1'b0;
-    end
-
     always @(posedge i_sys_clock) begin
-        is_valid_instruction <= i_instruction_ready;
-        instruction_bits <= i_instruction_bits;
+        instruction_ready <= i_instruction_ready;
+        delayed_instruction_ready <= instruction_ready;
+        if (i_instruction_ready) begin
+            instruction_bits <= i_instruction_bits;
+        end
     end
 
 

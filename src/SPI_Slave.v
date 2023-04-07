@@ -3,6 +3,7 @@ module SPI_Slave(
     input i_sys_clock,
     input i_tx_data_valid,
     input [7:0] i_tx_data_bits,
+    input i_tx_data_next_bit,
     output o_tx_acknowldged,
     output o_rx_data_valid,
     output [7:0] o_rx_data_bits,
@@ -87,7 +88,7 @@ module SPI_Slave(
             end else begin
                 if (!sampled_slave_select && is_spi_clock_rising_edge) begin
                     transmitted_tx_bit_count <= transmitted_tx_bit_count + 1;
-                    tx_data_bits <= {tx_data_bits[6:0], 1'b0};
+                    tx_data_bits <= {tx_data_bits[6:0], i_tx_data_next_bit};
                 end
             end
         end else begin

@@ -4,9 +4,7 @@
 
 module tb_Periodical_Pulse_Issuer;
     localparam integer sys_clk_period_ns = 10;
-    localparam integer config_clock_period_ns = 50;
 
-    reg config_clock;
     reg sys_clock;
 
     reg i_config_data_ready;
@@ -33,11 +31,10 @@ module tb_Periodical_Pulse_Issuer;
     wire [15:0] d_pulse_width_counter;
 
     always #(sys_clk_period_ns / 2) sys_clock = ~sys_clock;
-    always #(config_clock_period_ns / 2) config_clock = ~config_clock;
 
     task displayAll();
-        $display("time %0t: sys clock: %b, config clock: %b",
-            $time, sys_clock, config_clock);
+        $display("time %0t: sys clock: %b",
+            $time, sys_clock);
         $display("\t--config-- ready: %b, period: %d, pulse width: %d",
             i_config_data_ready, i_config_period, i_config_pulse_width);
         $display("\t--command-- enable: %b, pulses to emit: %d",
@@ -53,20 +50,19 @@ module tb_Periodical_Pulse_Issuer;
     `TEST_SUITE begin
 
         `TEST_CASE_SETUP begin
-            config_clock = 1'b0;
             sys_clock = 1'b0;
             i_config_positive_direction_voltage_polarity = 1'b1;
             i_config_pulse_enabling_voltage_polarity = 1'b1;
         end
 
         `TEST_CASE("should output pulse correctly") begin
-            @(negedge config_clock);
+            @(negedge sys_clock);
             i_config_data_ready = 1'b1;
             i_config_period = 16;
             i_config_pulse_width = 4;
             displayAll();
 
-            @(negedge config_clock);
+            @(negedge sys_clock);
             displayAll();
             `CHECK_EQUAL(d_pulse_width, 4);
             `CHECK_EQUAL(d_positive_direction_voltage_polarity, i_config_positive_direction_voltage_polarity);
@@ -149,7 +145,6 @@ module tb_Periodical_Pulse_Issuer;
     endtask
 
     Periodical_Pulse_Issuer test_instance(
-        .i_config_clock(config_clock),
         .i_config_data_ready(i_config_data_ready),
         .i_config_period(i_config_period),
         .i_config_pulse_width(i_config_pulse_width),

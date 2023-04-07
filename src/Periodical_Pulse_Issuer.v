@@ -9,14 +9,13 @@
     TODO: 未来可能需要动态的脉冲输出区间来确保更好的控制平滑度
 */
 module Periodical_Pulse_Issuer (
-    input i_config_clock,
+    input i_sys_clock,
     input i_config_data_ready,
     input [31:0] i_config_period,
     input [15:0] i_config_pulse_width,
     input i_config_positive_direction_voltage_polarity,
     input i_config_pulse_enabling_voltage_polarity,
 
-    input i_sys_clock,
     input i_output_enable,
     input [15:0] i_pulses_to_emit,
     input i_is_positive_direction,
@@ -51,7 +50,7 @@ module Periodical_Pulse_Issuer (
         config_pulse_enabling_voltage_polarity <= 1'b0;
     end
 
-    always @(posedge i_config_clock) begin
+    always @(posedge i_sys_clock) begin
         if (i_config_data_ready) begin
             pulse_width <= i_config_pulse_width;
             positive_direction_enabling_voltage_polarity <= i_config_positive_direction_voltage_polarity;

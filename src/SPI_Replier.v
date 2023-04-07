@@ -6,6 +6,7 @@ module SPI_Replier (
     input [63:0] i_reply_data_bits,
     output o_spi_tx_ready,
     output [7:0] o_spi_tx_bits,
+    output o_spi_tx_next_bit,
     input i_spi_tx_acknowledged,
 
     output [3:0] d_sent_byte_count
@@ -19,6 +20,7 @@ module SPI_Replier (
     assign d_sent_byte_count = sent_byte_count;
 
     assign o_spi_tx_bits = reply_data_bits[63:56];
+    assign o_spi_tx_next_bit = reply_data_bits[55];
     assign o_spi_tx_ready = is_under_tx_transmission;
 
     initial begin

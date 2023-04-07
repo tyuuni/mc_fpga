@@ -84,10 +84,23 @@ module tb_TopLevelCommandDecoder;
 
             @(posedge sys_clock);
             displayAll();
+
+            @(negedge sys_clock);
+            displayAll();
             `CHECK_EQUAL(o_pre_exam_config_acceleration, 1'b1);
             `CHECK_EQUAL(o_pre_exam_acceleration, 8'h01);
             `CHECK_EQUAL(o_pre_exam_deceleration, 8'h02);
             `CHECK_EQUAL(o_pre_exam_max_speed, 16'h0300);
+
+            @(posedge sys_clock);
+            displayAll();
+            `CHECK_EQUAL(o_pre_exam_config_acceleration, 1'b1);
+            `CHECK_EQUAL(o_pre_exam_acceleration, 8'h01);
+            `CHECK_EQUAL(o_pre_exam_deceleration, 8'h02);
+            `CHECK_EQUAL(o_pre_exam_max_speed, 16'h0300);
+
+            @(negedge sys_clock);
+            displayAll();
 
             @(posedge sys_clock);
             displayAll();

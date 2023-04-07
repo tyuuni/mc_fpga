@@ -1,3 +1,5 @@
+
+// TODO: make `include macro work
 `ifdef UNIT_TESTING
 
 `define SPI_INIT_MAGIC_NUMBER 32'h12345678
@@ -9,3 +11,6 @@
 `define SPI_INIT_REPLY_ENABLE 1'b0
 
 `endif
+
+`define TOP_LEVEL_COMMAND_WIDTH_IN_BYTES 8
+`define MOTION_BUFFERRING_COMMAND_WIDTH_IN_BYTES 12

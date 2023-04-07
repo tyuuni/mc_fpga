@@ -20,13 +20,6 @@ module tb_Motion_Command_Carrier;
     wire o_single_axis_command_ready;
     wire [8 * single_axis_command_size_in_bytes - 1:0] o_single_axis_command_bits;
 
-
-    wire d_is_valid;
-    wire [1:0] d_state;
-    wire [4:0] d_buffered_count;
-    wire d_single_axis_selected;
-    wire d_cross_axis_selected;
-
     always #(sys_clk_period_ns / 2) sys_clock = ~sys_clock;
 
     task displayAll();
@@ -34,8 +27,6 @@ module tb_Motion_Command_Carrier;
             $time, sys_clock, i_instruction_ready, i_instruction_bits);
         $display("\toutput: cross axis: %b, cross bits: 0x%020x, single: %b, single bits: 0x%040x",
             o_cross_axis_command_ready, o_cross_axis_command_bits, o_single_axis_command_ready, o_single_axis_command_bits);
-        $display("\tdebug: valid: %1b, state: %2b, cnt: %d, single selected: %1b, cross selected: %1b",
-            d_is_valid, d_state, d_buffered_count, d_single_axis_selected, d_cross_axis_selected);
     endtask
 
     `TEST_SUITE begin
@@ -231,12 +222,7 @@ module tb_Motion_Command_Carrier;
         .o_cross_axis_command_ready(o_cross_axis_command_ready),
         .o_cross_axis_command_bits(o_cross_axis_command_bits),
         .o_single_axis_command_ready(o_single_axis_command_ready),
-        .o_single_axis_command_bits(o_single_axis_command_bits),
-        .d_is_valid(d_is_valid),
-        .d_state(d_state),
-        .d_buffered_count(d_buffered_count),
-        .d_single_axis_selected(d_single_axis_selected),
-        .d_cross_axis_selected(d_cross_axis_selected)
+        .o_single_axis_command_bits(o_single_axis_command_bits)
     );
 
 endmodule

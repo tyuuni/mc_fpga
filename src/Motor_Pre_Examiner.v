@@ -6,7 +6,7 @@
 */
 
 module Motor_Pre_Examiner (
-    input i_config_clock,
+    input i_sys_clock,
     input i_config_ppi_data_ready,
     input [31:0] i_config_period,
     input [15:0] i_config_pulse_width,
@@ -20,7 +20,6 @@ module Motor_Pre_Examiner (
     input i_config_in_positive_direction,
     input [31:0] i_config_length_at_max_speed,
 
-    input i_sys_clock,
     input i_start,
     input i_stop,
 
@@ -62,7 +61,7 @@ module Motor_Pre_Examiner (
         period <= 0;
     end
 
-    always @(posedge i_config_clock) begin
+    always @(posedge i_sys_clock) begin
         if (i_config_ppi_data_ready) begin
             period <= i_config_period;
         end
