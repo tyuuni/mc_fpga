@@ -41,6 +41,10 @@ module Composed_Serialized_Motion_Orchestrator (
     reg [15:0] time_counter;
     reg [31:0] period_counter;
 
+    initial begin
+        is_under_motion <= 1'b0;
+    end
+
     assign o_elapsed_time = time_counter;
 
     wire has_no_next_command;
@@ -105,43 +109,13 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_start_offset()
     );
 
-    wire decoded_is_at_rest;
-    wire [35:0] decoded_resting_position;
-
-    wire decoded_is_polynomial_3rd_degree;
-    wire [35:0] decoded_a3_polynomial_3rd_degree;
-    wire [35:0] decoded_a2_polynomial_3rd_degree;
-    wire [35:0] decoded_a1_polynomial_3rd_degree;
-    wire [35:0] decoded_a0_polynomial_3rd_degree;
-
-    Single_Axis_Motion_Command_Decoder single_axis_command_decoder (
-        .i_sys_clock(i_sys_clock),
-        .i_instruction_ready(single_axis_command_ready),
-        .i_instruction_bits(single_axis_command_bits),
-
-        .o_is_at_rest(decoded_is_at_rest),
-        .o_resting_position(decoded_resting_position),
-
-        .o_is_polynomial_3rd_degree(decoded_is_polynomial_3rd_degree),
-        .o_a3_polynomial_3rd_degree(decoded_a3_polynomial_3rd_degree),
-        .o_a2_polynomial_3rd_degree(decoded_a2_polynomial_3rd_degree),
-        .o_a1_polynomial_3rd_degree(decoded_a1_polynomial_3rd_degree),
-        .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree)
-    );
 
     reg [15:0] next_command_no;
     reg [15:0] next_motion_time;
     reg [31:0] next_period;
 
     reg [1:0] buffered_axis_no;
-    reg [`AXIS_NUMBER - 1:0] next_is_at_rest;
-    reg [`AXIS_NUMBER * 36 - 1:0] next_resting_positions;
-    reg [`AXIS_NUMBER - 1:0] next_is_polynomial_3rd_degrees;
-    reg [`AXIS_NUMBER * 36 - 1:0] next_a3_polynomial_3rd_degree;
-    reg [`AXIS_NUMBER * 36 - 1:0] next_a2_polynomial_3rd_degree;
-    reg [`AXIS_NUMBER * 36 - 1:0] next_a1_polynomial_3rd_degree;
-    reg [`AXIS_NUMBER * 36 - 1:0] next_a0_polynomial_3rd_degree;
-
+    reg [`AXIS_NUMBER * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] next_single_axis_commands;
 
     // 解析下一组命令，这里需要注意: 计算的周期必须比读取命令并且解析命令快
     always @(posedge i_sys_clock) begin
@@ -150,42 +124,19 @@ module Composed_Serialized_Motion_Orchestrator (
             next_motion_time <= decoded_motion_time;
             next_period <= decoded_period;
         end
-        if (decoded_is_at_rest || decoded_is_polynomial_3rd_degree) begin
+        if (single_axis_command_ready) begin
             buffered_axis_no <= buffered_axis_no + 1;
             if (buffered_axis_no == 0) begin
-                next_is_at_rest[0] <= decoded_is_at_rest;
-                next_resting_positions[35:0] <= decoded_resting_position;
-
-                next_is_polynomial_3rd_degrees[0] <= decoded_is_polynomial_3rd_degree;
-                next_a3_polynomial_3rd_degree[35:0] <= decoded_a3_polynomial_3rd_degree;
-                next_a2_polynomial_3rd_degree[35:0] <= decoded_a2_polynomial_3rd_degree;
-                next_a1_polynomial_3rd_degree[35:0] <= decoded_a1_polynomial_3rd_degree;
-                next_a0_polynomial_3rd_degree[35:0] <= decoded_a0_polynomial_3rd_degree;
+                next_single_axis_commands[`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] <= single_axis_command_bits;
             end else if (buffered_axis_no == 1) begin
-                next_is_at_rest[1] <= decoded_is_at_rest;
-                next_resting_positions[71:36] <= decoded_resting_position;
-
-                next_is_polynomial_3rd_degrees[1] <= decoded_is_polynomial_3rd_degree;
-                next_a3_polynomial_3rd_degree[71:36] <= decoded_a3_polynomial_3rd_degree;
-                next_a2_polynomial_3rd_degree[71:36] <= decoded_a2_polynomial_3rd_degree;
-                next_a1_polynomial_3rd_degree[71:36] <= decoded_a1_polynomial_3rd_degree;
-                next_a0_polynomial_3rd_degree[71:36] <= decoded_a0_polynomial_3rd_degree;
+                next_single_axis_commands[2 * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8] <= single_axis_command_bits;
             end else if (buffered_axis_no == 2) begin
-                next_is_at_rest[2] <= decoded_is_at_rest;
-                next_resting_positions[107:72] <= decoded_resting_position;
-
-                next_is_polynomial_3rd_degrees[2] <= decoded_is_polynomial_3rd_degree;
-                next_a3_polynomial_3rd_degree[107:72] <= decoded_a3_polynomial_3rd_degree;
-                next_a2_polynomial_3rd_degree[107:72] <= decoded_a2_polynomial_3rd_degree;
-                next_a1_polynomial_3rd_degree[107:72] <= decoded_a1_polynomial_3rd_degree;
-                next_a0_polynomial_3rd_degree[107:72] <= decoded_a0_polynomial_3rd_degree;
+                next_single_axis_commands[3 * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:2 * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8] <= single_axis_command_bits;
             end
         end else if (buffered_axis_no == `AXIS_NUMBER) begin
             buffered_axis_no <= 0;
         end
     end
-
-    reg has_read_from_buffer;
 
     wire [31:0] period_counter_plus_one = period_counter + 1;
     wire [15:0] time_counter_plus_one = time_counter + 1;
@@ -194,13 +145,11 @@ module Composed_Serialized_Motion_Orchestrator (
     reg [15:0] current_motion_time;
     reg [31:0] current_period;
 
-    reg [`AXIS_NUMBER - 1:0] current_is_at_rest;
-    reg [`AXIS_NUMBER * 36 - 1:0] current_resting_positions;
-    reg [`AXIS_NUMBER - 1:0] current_is_polynomial_3rd_degrees;
-    reg [`AXIS_NUMBER * 36 - 1:0] current_a3_polynomial_3rd_degree;
-    reg [`AXIS_NUMBER * 36 - 1:0] current_a2_polynomial_3rd_degree;
-    reg [`AXIS_NUMBER * 36 - 1:0] current_a1_polynomial_3rd_degree;
-    reg [`AXIS_NUMBER * 36 - 1:0] current_a0_polynomial_3rd_degree;
+    initial begin
+        current_command_no <= 16'd0;
+    end
+
+    reg [`AXIS_NUMBER * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] current_single_axis_commands;
 
     // 比has_no_next_command延迟一个执行周期
     reg should_stop_next_execution;
@@ -227,13 +176,7 @@ module Composed_Serialized_Motion_Orchestrator (
                     current_command_no <= next_command_no;
                     current_motion_time <= next_motion_time;
                     current_period <= next_period;
-                    current_is_at_rest <= next_is_at_rest;
-                    current_resting_positions <= next_resting_positions;
-                    current_is_polynomial_3rd_degrees <= next_is_polynomial_3rd_degrees;
-                    current_a3_polynomial_3rd_degree <= next_a3_polynomial_3rd_degree;
-                    current_a2_polynomial_3rd_degree <= next_a2_polynomial_3rd_degree;
-                    current_a1_polynomial_3rd_degree <= next_a1_polynomial_3rd_degree;
-                    current_a0_polynomial_3rd_degree <= next_a0_polynomial_3rd_degree;
+                    current_single_axis_commands <= next_single_axis_commands;
                 end else begin
                     time_counter <= time_counter_plus_one;
                 end
@@ -243,44 +186,33 @@ module Composed_Serialized_Motion_Orchestrator (
         end
     end
 
+    wire is_truely_under_motion = is_under_motion && current_command_no != 0;
+    reg should_decode_motion_command;
     reg [1:0] axis_no_under_calculation;
-
-    reg is_polynomial_3rd_degree;
-    wire [35:0] a3_polynomial_3rd_degree =
-                axis_no_under_calculation == 2'd1 ? current_a3_polynomial_3rd_degree[35:0] :
-                    axis_no_under_calculation == 2'd2 ? current_a3_polynomial_3rd_degree[71:36] :
-                        axis_no_under_calculation == 2'd3 ? current_a3_polynomial_3rd_degree[107:72] : 0;
-    wire [35:0] a2_polynomial_3rd_degree =
-                axis_no_under_calculation == 2'd1 ? current_a2_polynomial_3rd_degree[35:0] :
-                    axis_no_under_calculation == 2'd2 ? current_a2_polynomial_3rd_degree[71:36] :
-                        axis_no_under_calculation == 2'd3 ? current_a2_polynomial_3rd_degree[107:72] : 0;
-    wire [35:0] a1_polynomial_3rd_degree =
-                axis_no_under_calculation == 2'd1 ? current_a1_polynomial_3rd_degree[35:0] :
-                    axis_no_under_calculation == 2'd2 ? current_a1_polynomial_3rd_degree[71:36] :
-                        axis_no_under_calculation == 2'd3 ? current_a1_polynomial_3rd_degree[107:72] : 0;
-    wire [35:0] a0_polynomial_3rd_degree =
-                axis_no_under_calculation == 2'd1 ? current_a0_polynomial_3rd_degree[35:0] :
-                    axis_no_under_calculation == 2'd2 ? current_a0_polynomial_3rd_degree[71:36] :
-                        axis_no_under_calculation == 2'd3 ? current_a0_polynomial_3rd_degree[107:72] : 0;
-
     wire position_calculated;
 
+    initial begin
+        should_decode_motion_command <= 1'b0;
+        axis_no_under_calculation <= 2'd0;
+    end
+
     always @(posedge i_sys_clock) begin
-        if (is_under_motion) begin
+        if (is_truely_under_motion) begin
             if (period_counter == 0) begin
                 axis_no_under_calculation <= 2'd1;
-                is_polynomial_3rd_degree <= 1'b1;
+                should_decode_motion_command <= 1'b1;
             end else begin
                 if (axis_no_under_calculation != 0) begin
                     if (position_calculated) begin
                         if (axis_no_under_calculation == `AXIS_NUMBER) begin
                             axis_no_under_calculation <= 2'd0;
+                            should_decode_motion_command <= 1'b0;
                         end else begin
                             axis_no_under_calculation <= axis_no_under_calculation + 1;
-                            is_polynomial_3rd_degree <= 1'b1;
+                            should_decode_motion_command <= 1'b1;
                         end
                     end else begin
-                        is_polynomial_3rd_degree <= 1'b0;
+                        should_decode_motion_command <= 1'b0;
                     end
                 end
             end
@@ -289,23 +221,57 @@ module Composed_Serialized_Motion_Orchestrator (
         end
     end
 
+    wire [`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] motion_command_bits =
+                                                        axis_no_under_calculation == 2'd1 ?
+                                                            current_single_axis_commands[`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] :
+                                                            axis_no_under_calculation == 2'd2 ?
+                                                                current_single_axis_commands[2 * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8] :
+                                                                axis_no_under_calculation == 2'd3 ?
+                                                                    current_single_axis_commands[3 * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:2 * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8] : 0;
+
+    wire decoded_is_at_rest;
+    wire [36:0] decoded_resting_position;
+
+    wire decoded_is_polynomial_3rd_degree;
+    wire [36:0] decoded_a3_polynomial_3rd_degree;
+    wire [36:0] decoded_a2_polynomial_3rd_degree;
+    wire [36:0] decoded_a1_polynomial_3rd_degree;
+    wire [36:0] decoded_a0_polynomial_3rd_degree;
+
+    Single_Axis_Motion_Command_Decoder single_axis_command_decoder (
+        .i_sys_clock(i_sys_clock),
+        .i_instruction_ready(should_decode_motion_command),
+        .i_instruction_bits(motion_command_bits),
+
+        .o_is_at_rest(decoded_is_at_rest),
+        .o_resting_position(decoded_resting_position),
+
+        .o_is_polynomial_3rd_degree(decoded_is_polynomial_3rd_degree),
+        .o_a3_polynomial_3rd_degree(decoded_a3_polynomial_3rd_degree),
+        .o_a2_polynomial_3rd_degree(decoded_a2_polynomial_3rd_degree),
+        .o_a1_polynomial_3rd_degree(decoded_a1_polynomial_3rd_degree),
+        .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree)
+    );
+
     wire [35:0] position_bits;
 
     Composed_Serialized_Motion_Calculator motion_calculator (
         .i_sys_clock(i_sys_clock),
         .i_unsigned_t(time_counter),
 
-        .i_is_3rd_degree_polynomial(is_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a3(a3_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a2(a2_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a1(a1_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a0(a0_polynomial_3rd_degree),
+        .i_is_3rd_degree_polynomial(decoded_is_polynomial_3rd_degree),
+        .i_3rd_degree_polynomial_a3(decoded_a3_polynomial_3rd_degree),
+        .i_3rd_degree_polynomial_a2(decoded_a2_polynomial_3rd_degree),
+        .i_3rd_degree_polynomial_a1(decoded_a1_polynomial_3rd_degree),
+        .i_3rd_degree_polynomial_a0(decoded_a0_polynomial_3rd_degree),
 
         .o_position_ready(position_calculated),
         .o_position_bits(position_bits)
     );
 
-    wire enable_output = is_under_motion & period_counter_plus_one == current_period & current_command_no != 0;
+
+    wire enable_output = is_truely_under_motion && period_counter_plus_one == current_period;
+    wire should_switch_to_next = is_truely_under_motion && period_counter == 0;
 
     Differential_Periodical_Pulse_Issuer axis1_pulse_issuer (
         .i_sys_clock(i_sys_clock),
@@ -316,8 +282,8 @@ module Composed_Serialized_Motion_Orchestrator (
 
         .i_output_enable(enable_output),
 
-        .i_reset(),
-        .i_switch_to_next(period_counter == 0),
+        .i_reset(i_reset),
+        .i_switch_to_next(should_switch_to_next),
         .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd1),
         .i_next_position_bits(position_bits),
 
@@ -333,8 +299,8 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
 
 
-        .i_reset(),
-        .i_switch_to_next(period_counter == 0),
+        .i_reset(i_reset),
+        .i_switch_to_next(should_switch_to_next),
         .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd2),
         .i_next_position_bits(position_bits),
 
@@ -352,8 +318,8 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
 
 
-        .i_reset(),
-        .i_switch_to_next(period_counter == 0),
+        .i_reset(i_reset),
+        .i_switch_to_next(should_switch_to_next),
         .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd3),
         .i_next_position_bits(position_bits),
 

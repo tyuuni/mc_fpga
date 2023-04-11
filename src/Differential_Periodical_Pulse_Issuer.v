@@ -24,6 +24,11 @@ module Differential_Periodical_Pulse_Issuer(
     reg [31:0] position;
     reg [31:0] next_position;
 
+    initial begin
+        position <= 0;
+        next_position <= 0;
+    end
+
     wire [31:0] rounded_postion = i_next_position_bits[34:3] + 1;
 
     always @(i_sys_clock) begin
