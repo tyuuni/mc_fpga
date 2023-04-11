@@ -1,12 +1,13 @@
 `include "vunit_defines.svh"
 
-`timescale 1ns / 10 ps
+`timescale 1ns / 1 ps
 
 module tb_Bits_Connector_Byte_To_N_Bytes;
     localparam integer sys_clk_period_ns = 10;
 
     reg i_sys_clock;
     reg i_data_ready;
+    reg i_reset;
     reg [7:0] i_data_bits;
 
     wire o_data_ready;
@@ -28,12 +29,21 @@ module tb_Bits_Connector_Byte_To_N_Bytes;
 
         `TEST_CASE_SETUP begin
             i_sys_clock = 0;
+            i_reset = 0;
             i_data_ready = 0;
             i_data_bits = 0;
             #2;
         end
 
         `TEST_CASE("should output correctly") begin
+            @(posedge i_sys_clock);
+            i_reset = 1'b1;
+
+            @(posedge i_sys_clock);
+            i_reset = 1'b0;
+
+            @(posedge i_sys_clock);
+
             for (j = 0; j < 8; j = j + 1) begin
                 @(negedge i_sys_clock);
                 i_data_ready = 1'b1;
@@ -48,6 +58,7 @@ module tb_Bits_Connector_Byte_To_N_Bytes;
             @(negedge i_sys_clock);
             i_data_ready = 1'b1;
             i_data_bits = i_data_bits + 1;
+            displayAll();
 
             @(posedge i_sys_clock);
             displayAll();
@@ -58,11 +69,15 @@ module tb_Bits_Connector_Byte_To_N_Bytes;
             @(negedge i_sys_clock);
             i_data_ready = 1'b0;
             i_data_bits = i_data_bits + 1;
+            displayAll();
 
             @(posedge i_sys_clock);
             displayAll();
             `CHECK_EQUAL(o_data_ready, 1'b0);
             `CHECK_EQUAL(d_count, 1);
+
+            @(negedge i_sys_clock);
+            displayAll();
 
             @(posedge i_sys_clock);
             displayAll();
@@ -77,6 +92,8 @@ module tb_Bits_Connector_Byte_To_N_Bytes;
 
     Bits_Connector_Byte_To_N_Bytes #(.N(8)) test_instance (
         .i_sys_clock(i_sys_clock),
+        .i_reset(i_reset),
+
         .i_data_ready(i_data_ready),
         .i_data_bits(i_data_bits),
 

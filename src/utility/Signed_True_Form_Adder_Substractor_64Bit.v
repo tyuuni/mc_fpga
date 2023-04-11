@@ -1,7 +1,7 @@
 // deprecated
 
-`define SIGN_BIT 63
-`define VAlUE_BITS 62:0
+`define SIGN_BIT 64
+`define VAlUE_BITS 63:0
 /**
  * 注意o_result是0的情况下会存在+0,-0两种表示。
  * 这个缺陷在运动控制里反而是优势，可以减少位置在原点时运动方向的电平变化，模块保证如下性质：
@@ -14,15 +14,14 @@
 
 module Signed_True_Form_Adder_Substractor_64Bit(
     input i_is_adding,
-    input [63:0] i_a,
-    input [63:0] i_b,
-    output [63:0] o_result
+    input [64:0] i_a,
+    input [64:0] i_b,
+    output [64:0] o_result
 );
 
     wire [`VAlUE_BITS] o_a;
     wire [`VAlUE_BITS] o_b;
-    wire o_is_adding;
-    wire o_sign;
+    wire should_add;
 
     Sign_Handler_64bit sign_handler (
         .i_is_adding(i_is_adding),
@@ -30,14 +29,12 @@ module Signed_True_Form_Adder_Substractor_64Bit(
         .i_b(i_b),
         .o_a(o_a),
         .o_b(o_b),
-        .o_is_adding(o_is_adding),
-        .o_sign(o_sign)
+        .o_is_adding(should_add),
+        .o_sign(o_result[`SIGN_BIT])
     );
 
-    assign o_result[`SIGN_BIT] = o_sign;
-
     Adder_Substractor_Unsigned_64Bit adder_substractor (
-        .Add_Sub(o_is_adding),
+        .Add_Sub(should_add),
         .DataA(o_a),
         .DataB(o_b),
         .Result(o_result[`VAlUE_BITS])
@@ -48,8 +45,8 @@ endmodule
 // TODO: modelsim不支持内置模块仿真，所以独立出handler来进行单元测试
 module Sign_Handler_64bit(
     input i_is_adding,
-    input [63:0] i_a,
-    input [63:0] i_b,
+    input [64:0] i_a,
+    input [64:0] i_b,
     output [`VAlUE_BITS] o_a,
     output [`VAlUE_BITS] o_b,
     output o_is_adding,

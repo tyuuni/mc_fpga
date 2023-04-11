@@ -13,7 +13,7 @@ module Differential_Periodical_Pulse_Issuer(
     input i_reset,
     input i_switch_to_next,
     input i_next_position_ready,
-    input [35:0] i_next_position_bits,
+    input [36:0] i_next_position_bits,
 
     input i_output_enable,
 
@@ -38,7 +38,7 @@ module Differential_Periodical_Pulse_Issuer(
         end else if (i_switch_to_next) begin
             position <= next_position;
         end else if (i_next_position_ready) begin
-            next_position <= { i_next_position_bits[35], rounded_postion[31:1] };
+            next_position <= { i_next_position_bits[36], rounded_postion[31:1] };
         end
     end
 

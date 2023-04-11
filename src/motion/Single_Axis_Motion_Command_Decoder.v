@@ -11,13 +11,13 @@ module Single_Axis_Motion_Command_Decoder (
     input [8 * (`COMMAND_SIZE_IN_BYTES) - 1:0] i_instruction_bits,
 
     output o_is_at_rest,
-    output [35:0] o_resting_position,
+    output [36:0] o_resting_position,
 
     output o_is_polynomial_3rd_degree,
-    output [35:0] o_a3_polynomial_3rd_degree,
-    output [35:0] o_a2_polynomial_3rd_degree,
-    output [35:0] o_a1_polynomial_3rd_degree,
-    output [35:0] o_a0_polynomial_3rd_degree
+    output [36:0] o_a3_polynomial_3rd_degree,
+    output [36:0] o_a2_polynomial_3rd_degree,
+    output [36:0] o_a1_polynomial_3rd_degree,
+    output [36:0] o_a0_polynomial_3rd_degree
 );
     localparam AT_REST_MOTION_TYPE = 8'd0;
     localparam POLYNOMIAL_3RD_DEGREE_MOTION_TYPE = 8'd1;
@@ -27,9 +27,16 @@ module Single_Axis_Motion_Command_Decoder (
     reg [8 * (`COMMAND_SIZE_IN_BYTES) - 1:0] instruction_bits;
 
     assign o_is_at_rest = output_ready & (instruction_bits[`TYPE_BITS] == AT_REST_MOTION_TYPE);
-    assign o_resting_position = instruction_bits[143:108];
+    assign o_resting_position[36] = instruction_bits[144];
+    assign o_resting_position[35:0] = instruction_bits[143:108];
 
     assign o_is_polynomial_3rd_degree = output_ready & (instruction_bits[`TYPE_BITS] == POLYNOMIAL_3RD_DEGREE_MOTION_TYPE);
+
+    assign o_a3_polynomial_3rd_degree[36] = instruction_bits[147];
+    assign o_a2_polynomial_3rd_degree[36] = instruction_bits[146];
+    assign o_a1_polynomial_3rd_degree[36] = instruction_bits[145];
+    assign o_a0_polynomial_3rd_degree[36] = instruction_bits[144];
+
     assign o_a3_polynomial_3rd_degree[35:4] = instruction_bits[143:112];
     assign o_a2_polynomial_3rd_degree[35:4] = instruction_bits[111:80];
     assign o_a1_polynomial_3rd_degree[35:4] = instruction_bits[79:48];
@@ -41,7 +48,7 @@ module Single_Axis_Motion_Command_Decoder (
     assign o_a0_polynomial_3rd_degree[3:0] = instruction_bits[3:0];
 
     initial begin
-        is_valid_instruction = 1'b0;
+        is_valid_instruction <= 1'b0;
     end
 
     always @(posedge i_sys_clock) begin

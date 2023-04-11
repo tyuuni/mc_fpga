@@ -253,7 +253,7 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree)
     );
 
-    wire [35:0] position_bits;
+    wire [36:0] position_bits;
 
     Composed_Serialized_Motion_Calculator motion_calculator (
         .i_sys_clock(i_sys_clock),
@@ -444,30 +444,30 @@ module Composed_Serialized_Motion_Calculator (
     input i_sys_clock,
     input [15:0] i_unsigned_t,
 
-    input [35:0] i_is_3rd_degree_polynomial,
-    input [35:0] i_3rd_degree_polynomial_a3,
-    input [35:0] i_3rd_degree_polynomial_a2,
-    input [35:0] i_3rd_degree_polynomial_a1,
-    input [35:0] i_3rd_degree_polynomial_a0,
+    input i_is_3rd_degree_polynomial,
+    input [36:0] i_3rd_degree_polynomial_a3,
+    input [36:0] i_3rd_degree_polynomial_a2,
+    input [36:0] i_3rd_degree_polynomial_a1,
+    input [36:0] i_3rd_degree_polynomial_a0,
 
     output o_position_ready,
-    output [35:0] o_position_bits
+    output [36:0] o_position_bits
 );
 
-    wire [35:0] addend1;
-    wire [35:0] addend2;
-    wire [71:0] sum;
+    wire [36:0] addend1;
+    wire [36:0] addend2;
+    wire [64:0] sum;
 
     Signed_True_Form_Adder_Substractor_64Bit adder_instance (
         .i_is_adding(1'b1),
-        .i_a({addend1[35], 28'd0, addend1[34:0]}),
-        .i_b({addend2[35], 28'd0, addend2[34:0]}),
+        .i_a({addend1[36], 28'd0, addend1[35:0]}),
+        .i_b({addend2[36], 28'd0, addend2[35:0]}),
         .o_result(sum)
     );
 
-    wire [35:0] multiplier;
-    wire [35:0] multiplicand;
-    wire [71:0] product;
+    wire [36:0] multiplier;
+    wire [36:0] multiplicand;
+    wire [72:0] product;
 
     Signed_True_Form_Multiplier_36x36 multiplier_instance (
         .i_mulplier(multiplier),
@@ -490,7 +490,7 @@ module Composed_Serialized_Motion_Calculator (
 
         .o_addend1(addend1),
         .o_addend2(addend2),
-        .i_sum({sum[71], sum[34:0]}),
+        .i_sum({sum[64], sum[35:0]}),
 
         .o_position_ready(o_position_ready),
         .o_position_bits(o_position_bits)

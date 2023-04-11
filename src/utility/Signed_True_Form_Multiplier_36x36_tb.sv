@@ -3,14 +3,14 @@
 `timescale 1ns / 10 ps
 
 module tb_Signed_True_Form_Multiplier_36x36;
-    reg [35:0] i_mulplier;
-    reg [35:0] i_multiplicand;
-    wire [71:0] o_product;
+    reg [36:0] i_mulplier;
+    reg [36:0] i_multiplicand;
+    wire [72:0] o_product;
 
     task displayAll();
         $display("(%s%d)x(%s%d)=%s%d",
-            i_mulplier[35] ? "-" : "+", i_mulplier[34:0], i_multiplicand[35] ? "-" : "+", i_multiplicand[34:0],
-            o_product[71] ? "-" : "+", o_product[70:0]);
+            i_mulplier[36] ? "-" : "+", i_mulplier[35:0], i_multiplicand[36] ? "-" : "+", i_multiplicand[35:0],
+            o_product[72] ? "-" : "+", o_product[71:0]);
     endtask
 
     `TEST_SUITE begin
@@ -21,12 +21,12 @@ module tb_Signed_True_Form_Multiplier_36x36;
         end
 
         `TEST_CASE("1x2") begin
-            i_mulplier = 36'h000000001;
-            i_multiplicand = 36'h000000002;
+            i_mulplier = 37'h000000001;
+            i_multiplicand = 37'h000000002;
 
             #100
             displayAll();
-            `CHECK_EQUAL(o_product, 72'h2);
+            `CHECK_EQUAL(o_product, 73'h2);
         end
 
     end

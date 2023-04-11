@@ -17,30 +17,30 @@ module Pipelined_3rd_Degree_Polynomial_Calculator(
     input i_sys_clock,
     input i_data_ready,
     input [15:0] i_unsigned_t,
-    input [35:0] i_a3,
-    input [35:0] i_a2,
-    input [35:0] i_a1,
-    input [35:0] i_a0,
+    input [36:0] i_a3,
+    input [36:0] i_a2,
+    input [36:0] i_a1,
+    input [36:0] i_a0,
     output reg o_result_ready,
-    output [35:0] o_result,
+    output [36:0] o_result,
 
     output [15:0] o_multipler,
-    output [35:0] o_multiplicand,
-    input [35:0] i_product,
+    output [36:0] o_multiplicand,
+    input [36:0] i_product,
 
-    output [35:0] o_addend1,
-    output [35:0] o_addend2,
-    input [35:0] i_sum,
+    output [36:0] o_addend1,
+    output [36:0] o_addend2,
+    input [36:0] i_sum,
 
     output d_is_under_calculation,
     output [2:0] d_stage
 );
     reg [15:0] t;
-    reg [35:0] a1;
-    reg [35:0] a0;
+    reg [36:0] a1;
+    reg [36:0] a0;
 
-    reg [35:0] result;
-    reg [35:0] addend;
+    reg [36:0] result;
+    reg [36:0] addend;
 
     assign o_multipler = t;
     assign o_result = result;
@@ -73,20 +73,18 @@ module Pipelined_3rd_Degree_Polynomial_Calculator(
         end else begin
             if (is_under_calculation) begin
                 stage <= stage + 1;
+                result <= i_sum;
                 case (stage)
                     2'd0: begin
                         // stage 1: get (a₃t+a₂) and prepare for (a₃t+a₂)t + a₁
-                        result <= i_sum;
                         addend <= a1;
                     end
                     2'd1: begin
                         // stage 2: get ((a₃t+a₂)t + a₁) and prepare for result
-                        result <= i_sum;
                         addend <= a0;
                     end
                     2'd2: begin
                         o_result_ready <= 1'b1;
-                        result <= i_sum;
                         is_under_calculation <= 1'b0;
                     end
                 endcase

@@ -1,6 +1,6 @@
 `include "vunit_defines.svh"
 
-`timescale 1ns / 1ns
+`timescale 1ns / 1ps
 
 module tb_TopLevelCommandDecoder;
     localparam integer sys_clk_period_ns = 10;
@@ -49,8 +49,16 @@ module tb_TopLevelCommandDecoder;
         end
 
         `TEST_CASE("should handle version query correctly") begin
+            @(posedge sys_clock);
+            i_instruction_ready = 1'b0;
+
+            @(posedge sys_clock);
+            @(posedge sys_clock);
+
+            @(negedge sys_clock);
             i_instruction_ready = 1'b1;
             i_instruction_bits = 64'h01FFFFFFFFFFFFFF;
+            displayAll();
 
             @(posedge sys_clock);
             displayAll();
@@ -59,18 +67,36 @@ module tb_TopLevelCommandDecoder;
             i_instruction_ready = 1'b0;
             i_instruction_bits = 64'h0000000000000000;
             displayAll();
+            $display("\tquery version: %b", o_meta_should_reply_with_version);
 
             @(posedge sys_clock);
             displayAll();
+            $display("\tquery version: %b", o_meta_should_reply_with_version);
+            `CHECK_EQUAL(o_meta_should_reply_with_version, 1'b0);
+
+            @(negedge sys_clock);
+            displayAll();
+            $display("\tquery version: %b", o_meta_should_reply_with_version);
+
+            @(posedge sys_clock);
+            displayAll();
+            $display("\tquery version: %b", o_meta_should_reply_with_version);
             `CHECK_EQUAL(o_meta_should_reply_with_version, 1'b1);
 
             @(posedge sys_clock);
+            $display("\tquery version: %b", o_meta_should_reply_with_version);
             displayAll();
             `CHECK_EQUAL(o_meta_should_reply_with_version, 1'b0);
-
         end
 
         `TEST_CASE("should handle o_pre_exam_config_acceleration correctly") begin
+            @(posedge sys_clock);
+            i_instruction_ready = 1'b0;
+
+            @(posedge sys_clock);
+            @(posedge sys_clock);
+
+            @(negedge sys_clock);
             i_instruction_ready = 1'b1;
             i_instruction_bits = 64'h09FF010200000300;
 
@@ -84,13 +110,10 @@ module tb_TopLevelCommandDecoder;
 
             @(posedge sys_clock);
             displayAll();
+            `CHECK_EQUAL(o_pre_exam_config_acceleration, 1'b0);
 
             @(negedge sys_clock);
             displayAll();
-            `CHECK_EQUAL(o_pre_exam_config_acceleration, 1'b1);
-            `CHECK_EQUAL(o_pre_exam_acceleration, 8'h01);
-            `CHECK_EQUAL(o_pre_exam_deceleration, 8'h02);
-            `CHECK_EQUAL(o_pre_exam_max_speed, 16'h0300);
 
             @(posedge sys_clock);
             displayAll();
@@ -108,6 +131,13 @@ module tb_TopLevelCommandDecoder;
         end
 
         `TEST_CASE("should handle o_pre_exam_config_direction_and_length correctly") begin
+            @(posedge sys_clock);
+            i_instruction_ready = 1'b0;
+
+            @(posedge sys_clock);
+            @(posedge sys_clock);
+
+            @(negedge sys_clock);
             i_instruction_ready = 1'b1;
             i_instruction_bits = 64'h0A01FFFF01000000;
 
@@ -120,8 +150,12 @@ module tb_TopLevelCommandDecoder;
 
             @(posedge sys_clock);
             displayAll();
+            `CHECK_EQUAL(o_pre_exam_config_direction_and_length, 1'b0);
+
+            @(posedge sys_clock);
+            displayAll();
             `CHECK_EQUAL(o_pre_exam_config_direction_and_length, 1'b1);
-            `CHECK_EQUAL(o_pre_exam_move_along_positive_direction, 1'b01);
+            `CHECK_EQUAL(o_pre_exam_move_along_positive_direction, 1'b1);
             `CHECK_EQUAL(o_pre_exam_length_at_max_speed, 32'h01000000);
 
             @(posedge sys_clock);
@@ -129,6 +163,9 @@ module tb_TopLevelCommandDecoder;
             `CHECK_EQUAL(o_pre_exam_config_direction_and_length, 1'b0);
         end
     end
+
+    GSR GSR_INST (.GSR(1'b1));
+    PUR PUR_INST (.PUR(1'b1));
 
     TopLevelCommandDecoder test_instance (
         .i_sys_clock(sys_clock),

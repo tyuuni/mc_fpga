@@ -5,21 +5,21 @@ module Serialized_Motion_Calculator (
     input [15:0] i_unsigned_t,
 
     input i_is_3rd_degree_polynomial,
-    input [35:0] i_3rd_degree_polynomial_a3,
-    input [35:0] i_3rd_degree_polynomial_a2,
-    input [35:0] i_3rd_degree_polynomial_a1,
-    input [35:0] i_3rd_degree_polynomial_a0,
+    input [36:0] i_3rd_degree_polynomial_a3,
+    input [36:0] i_3rd_degree_polynomial_a2,
+    input [36:0] i_3rd_degree_polynomial_a1,
+    input [36:0] i_3rd_degree_polynomial_a0,
 
-    output [35:0] o_multipler,
-    output [35:0] o_multiplicand,
-    input [71:0] i_product,
+    output [36:0] o_multipler,
+    output [36:0] o_multiplicand,
+    input [72:0] i_product,
 
-    output [35:0] o_addend1,
-    output [35:0] o_addend2,
-    input [35:0] i_sum,
+    output [36:0] o_addend1,
+    output [36:0] o_addend2,
+    input [36:0] i_sum,
 
     output o_position_ready,
-    output [35:0] o_position_bits
+    output [36:0] o_position_bits
 );
     localparam INVALID_MOTION_TYPE = 2'd0;
     localparam POLYNOMIAL_3RD_DEGREE = 2'd1;
@@ -28,15 +28,15 @@ module Serialized_Motion_Calculator (
     reg [1:0] motion_type;
     reg is_under_calculation;
 
-    reg [35:0] param1;
-    reg [35:0] param2;
-    reg [35:0] param3;
-    reg [35:0] param4;
+    reg [36:0] param1;
+    reg [36:0] param2;
+    reg [36:0] param3;
+    reg [36:0] param4;
 
     wire [15:0] polynomial_3rd_degree_multipler;
-    wire [35:0] polynomial_3rd_degree_multiplicand;
+    wire [36:0] polynomial_3rd_degree_multiplicand;
     wire polynomial_3rd_degree_done;
-    wire [35:0] polynomial_3rd_degree_position;
+    wire [36:0] polynomial_3rd_degree_position;
 
     assign o_position_ready = motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_done : 1'b0;
     assign o_position_bits = polynomial_3rd_degree_position;
@@ -58,7 +58,7 @@ module Serialized_Motion_Calculator (
         end
     end
 	
-	wire [19:0] unused;
+	wire [20:0] unused;
 
     Pipelined_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
         .i_sys_clock(i_sys_clock),
@@ -73,7 +73,7 @@ module Serialized_Motion_Calculator (
 
         .o_multipler({unused, polynomial_3rd_degree_multipler}),
         .o_multiplicand(polynomial_3rd_degree_multiplicand),
-        .i_product({i_product[71], i_product[34:0]}),
+        .i_product({i_product[72], i_product[35:0]}),
 
         .o_addend1(o_addend1),
         .o_addend2(o_addend2),
