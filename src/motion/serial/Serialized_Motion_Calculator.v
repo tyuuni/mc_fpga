@@ -5,10 +5,10 @@ module Serialized_Motion_Calculator (
     input [15:0] i_unsigned_t,
 
     input i_is_3rd_degree_polynomial,
-    input [36:0] i_3rd_degree_polynomial_a3,
-    input [36:0] i_3rd_degree_polynomial_a2,
-    input [36:0] i_3rd_degree_polynomial_a1,
-    input [36:0] i_3rd_degree_polynomial_a0,
+    input [36:0] i_3a3,
+    input [36:0] i_3a3_plus_2a2,
+    input [36:0] i_a1_plus_a2_plus_a3,
+    input [36:0] i_pt,
 
     output [36:0] o_multipler,
     output [36:0] o_multiplicand,
@@ -60,16 +60,36 @@ module Serialized_Motion_Calculator (
 	
 	wire [20:0] unused;
 
-    Pipelined_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
+    // Pipelined_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
+    //     .i_sys_clock(i_sys_clock),
+    //     .i_data_ready(i_is_3rd_degree_polynomial),
+    //     .i_unsigned_t(i_unsigned_t),
+    //     .i_a3(i_3rd_degree_polynomial_a3),
+    //     .i_a2(i_3rd_degree_polynomial_a2),
+    //     .i_a1(i_3rd_degree_polynomial_a1),
+    //     .i_a0(i_3rd_degree_polynomial_a0),
+    //     .o_result_ready(polynomial_3rd_degree_done),
+    //     .o_result(polynomial_3rd_degree_position),
+    //
+    //     .o_multipler({unused, polynomial_3rd_degree_multipler}),
+    //     .o_multiplicand(polynomial_3rd_degree_multiplicand),
+    //     .i_product({i_product[72], i_product[35:0]}),
+    //
+    //     .o_addend1(o_addend1),
+    //     .o_addend2(o_addend2),
+    //     .i_sum(i_sum)
+    // );
+
+    Pipelined_Differential_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
         .i_sys_clock(i_sys_clock),
         .i_data_ready(i_is_3rd_degree_polynomial),
         .i_unsigned_t(i_unsigned_t),
-        .i_a3(i_3rd_degree_polynomial_a3),
-        .i_a2(i_3rd_degree_polynomial_a2),
-        .i_a1(i_3rd_degree_polynomial_a1),
-        .i_a0(i_3rd_degree_polynomial_a0),
+        .i_3a3(i_3a3),
+        .i_3a3_plus_2a2(i_3a3_plus_2a2),
+        .i_a1_plus_a2_plus_a3(i_a1_plus_a2_plus_a3),
+        .i_pt(i_pt),
         .o_result_ready(polynomial_3rd_degree_done),
-        .o_result(polynomial_3rd_degree_position),
+        .o_result_bits(polynomial_3rd_degree_position),
 
         .o_multipler({unused, polynomial_3rd_degree_multipler}),
         .o_multiplicand(polynomial_3rd_degree_multiplicand),
@@ -79,6 +99,5 @@ module Serialized_Motion_Calculator (
         .o_addend2(o_addend2),
         .i_sum(i_sum)
     );
-
 
 endmodule

@@ -46,9 +46,9 @@ module Composed_Serialized_Motion_Orchestrator (
     end
 
     assign o_elapsed_time = time_counter;
-
+    wire time_counter_euqaling_0 = time_counter == 0;
     wire has_no_next_command;
-    wire should_prepare_next_motion_commands = is_under_motion && time_counter == 0 && period_counter == 0;
+    wire should_prepare_next_motion_commands = is_under_motion && time_counter_euqaling_0 && period_counter == 0;
 
     Composed_Cross_Axis_Command_Buffer cross_axis_command_buffer (
         .i_sys_clock(i_sys_clock),
@@ -253,6 +253,14 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree)
     );
 
+    wire [36:0] axis1_position;
+    wire [36:0] axis2_position;
+    wire [36:0] axis3_position;
+
+    wire [36:0] pt = time_counter_euqaling_0 ? decoded_a0_polynomial_3rd_degree :
+        axis_no_under_calculation == 2'd1 ? axis1_position :
+        axis_no_under_calculation == 2'd2 ? axis2_position :
+            axis_no_under_calculation == 2'd3 ? axis3_position: 0;
     wire [36:0] position_bits;
 
     Composed_Serialized_Motion_Calculator motion_calculator (
@@ -260,10 +268,10 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_unsigned_t(time_counter),
 
         .i_is_3rd_degree_polynomial(decoded_is_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a3(decoded_a3_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a2(decoded_a2_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a1(decoded_a1_polynomial_3rd_degree),
-        .i_3rd_degree_polynomial_a0(decoded_a0_polynomial_3rd_degree),
+        .i_3a3(decoded_a3_polynomial_3rd_degree),
+        .i_3a3_plus_2a2(decoded_a2_polynomial_3rd_degree),
+        .i_a1_plus_a2_plus_a3(decoded_a1_polynomial_3rd_degree),
+        .i_pt(pt),
 
         .o_position_ready(position_calculated),
         .o_position_bits(position_bits)
@@ -272,6 +280,10 @@ module Composed_Serialized_Motion_Orchestrator (
 
     wire enable_output = is_truely_under_motion && period_counter_plus_one == current_period;
     wire should_switch_to_next = is_truely_under_motion && period_counter == 0;
+
+    wire [64:0] sum;
+    wire [32:0] axis1_minuend_bits;
+    wire [32:0] axis1_subtrahend_bits;
 
     Differential_Periodical_Pulse_Issuer axis1_pulse_issuer (
         .i_sys_clock(i_sys_clock),
@@ -286,9 +298,12 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd1),
         .i_next_position_bits(position_bits),
+        .i_difference_bits({sum[64], sum[15:0]}),
 
         .o_pulse(o_axis1_pulse),
-        .o_direction(o_axis1_direction)
+        .o_direction(o_axis1_direction),
+
+        .o_position_bits(axis1_position)
     );
 
     Differential_Periodical_Pulse_Issuer axis2_pulse_issuer (
@@ -303,11 +318,14 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd2),
         .i_next_position_bits(position_bits),
+        .i_difference_bits({sum[64], sum[15:0]}),
 
         .i_output_enable(enable_output),
 
         .o_pulse(o_axis2_pulse),
-        .o_direction(o_axis2_direction)
+        .o_direction(o_axis2_direction),
+
+        .o_position_bits(axis2_position)
     );
 
     Differential_Periodical_Pulse_Issuer axis3_pulse_issuer (
@@ -322,13 +340,25 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd3),
         .i_next_position_bits(position_bits),
+        .i_difference_bits({sum[64], sum[15:0]}),
 
         .i_output_enable(enable_output),
 
         .o_pulse(o_axis3_pulse),
-        .o_direction(o_axis3_direction)
+        .o_direction(o_axis3_direction),
+
+        .o_position_bits(axis3_position)
     );
 
+    wire [32:0] axis_next_position = {position_bits[36], position_bits[35:4] + 1};
+    wire [32:0] axis_position = {pt[36], pt[35:4] + 1};
+
+    Signed_True_Form_Adder_Substractor_64Bit adder_instance (
+        .i_is_adding(1'b0),
+        .i_a({axis_next_position[32], 32'd0, axis_next_position[31:0]}),
+        .i_b({axis_position[32], 32'd0, axis_position[31:0]}),
+        .o_result(sum)
+    );
 endmodule
 
 module Composed_Cross_Axis_Command_Buffer (
@@ -445,10 +475,10 @@ module Composed_Serialized_Motion_Calculator (
     input [15:0] i_unsigned_t,
 
     input i_is_3rd_degree_polynomial,
-    input [36:0] i_3rd_degree_polynomial_a3,
-    input [36:0] i_3rd_degree_polynomial_a2,
-    input [36:0] i_3rd_degree_polynomial_a1,
-    input [36:0] i_3rd_degree_polynomial_a0,
+    input [36:0] i_3a3,
+    input [36:0] i_3a3_plus_2a2,
+    input [36:0] i_a1_plus_a2_plus_a3,
+    input [36:0] i_pt,
 
     output o_position_ready,
     output [36:0] o_position_bits
@@ -479,10 +509,10 @@ module Composed_Serialized_Motion_Calculator (
         .i_sys_clock(i_sys_clock),
         .i_unsigned_t(i_unsigned_t),
         .i_is_3rd_degree_polynomial(i_is_3rd_degree_polynomial),
-        .i_3rd_degree_polynomial_a3(i_3rd_degree_polynomial_a3),
-        .i_3rd_degree_polynomial_a2(i_3rd_degree_polynomial_a2),
-        .i_3rd_degree_polynomial_a1(i_3rd_degree_polynomial_a1),
-        .i_3rd_degree_polynomial_a0(i_3rd_degree_polynomial_a0),
+        .i_3a3(i_3a3),
+        .i_3a3_plus_2a2(i_3a3_plus_2a2),
+        .i_a1_plus_a2_plus_a3(i_a1_plus_a2_plus_a3),
+        .i_pt(i_pt),
 
         .o_multipler(multiplier),
         .o_multiplicand(multiplicand),

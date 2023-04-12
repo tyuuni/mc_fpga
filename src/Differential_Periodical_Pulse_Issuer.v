@@ -14,22 +14,25 @@ module Differential_Periodical_Pulse_Issuer(
     input i_switch_to_next,
     input i_next_position_ready,
     input [36:0] i_next_position_bits,
+    input [16:0] i_difference_bits,
 
     input i_output_enable,
 
     output o_pulse,
-    output o_direction
-);
+    output o_direction,
 
-    reg [31:0] position;
-    reg [31:0] next_position;
+    output [36:0] o_position_bits
+);
+    reg [36:0] position;
+    reg [36:0] next_position;
+    reg [16:0] diff;
+
+    assign o_position_bits = position;
 
     initial begin
         position <= 0;
         next_position <= 0;
     end
-
-    wire [31:0] rounded_postion = i_next_position_bits[34:3] + 1;
 
     always @(i_sys_clock) begin
         if (i_reset) begin
@@ -38,11 +41,10 @@ module Differential_Periodical_Pulse_Issuer(
         end else if (i_switch_to_next) begin
             position <= next_position;
         end else if (i_next_position_ready) begin
-            next_position <= { i_next_position_bits[36], rounded_postion[31:1] };
+            next_position <= i_next_position_bits;
+            diff <= i_difference_bits;
         end
     end
-
-    wire [31:0] diff;
 
     Periodical_Pulse_Issuer pulse_issuer (
         .i_sys_clock(i_sys_clock),
@@ -53,17 +55,10 @@ module Differential_Periodical_Pulse_Issuer(
 
         .i_output_enable(i_output_enable),
         .i_pulses_to_emit(diff[15:0]),
-        .i_is_positive_direction(~diff[31]),
+        .i_is_positive_direction(~diff[16]),
 
         .o_pulse(o_pulse),
         .o_direction(o_direction)
-    );
-
-    // TODO: 多个轴可以共用一个减法器
-    Signed_True_Form_Subtractor_N_Bits_Keeping_Sign_Of_B #(.N(32)) subtractor (
-        .i_a(next_position),
-        .i_b(position),
-        .o_diff(diff)
     );
 
 endmodule

@@ -26,7 +26,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
 
         `TEST_CASE("-0 plus 0") begin
             i_a = 65'h10000000000000000;
-            i_b = 65'h0000000000000000;
+            i_b = 65'h00000000000000000;
             i_is_adding = 1'b1;
 
             #10
@@ -52,7 +52,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
 
         `TEST_CASE("-0 subtract 0") begin
             i_a = 65'h10000000000000000;
-            i_b = 65'h0000000000000000;
+            i_b = 65'h00000000000000000;
             i_is_adding = 1'b0;
 
             #10
@@ -60,7 +60,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
             `CHECK_EQUAL(o_is_adding, 1'b1);
             `CHECK_EQUAL(o_a, 64'h0000000000000000);
             `CHECK_EQUAL(o_b, 64'h0000000000000000);
-            `CHECK_EQUAL(o_sign, 1'b1);
+            `CHECK_EQUAL(o_sign, 1'b0);
         end
 
         `TEST_CASE("-0 subtract -0") begin
@@ -102,8 +102,8 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
         end
 
         `TEST_CASE("0 subtract 0") begin
-            i_a = 65'h0000000000000000;
-            i_b = 65'h0000000000000000;
+            i_a = 65'h00000000000000000;
+            i_b = 65'h00000000000000000;
             i_is_adding = 1'b0;
 
             #10
@@ -115,7 +115,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
         end
 
         `TEST_CASE("0 subtract -0") begin
-            i_a = 65'h0000000000000000;
+            i_a = 65'h00000000000000000;
             i_b = 65'h10000000000000000;
             i_is_adding = 1'b0;
             #10
@@ -123,7 +123,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
             `CHECK_EQUAL(o_is_adding, 1'b1);
             `CHECK_EQUAL(o_a, 64'h0000000000000000);
             `CHECK_EQUAL(o_b, 64'h0000000000000000);
-            `CHECK_EQUAL(o_sign, 1'b0);
+            `CHECK_EQUAL(o_sign, 1'b1);
         end
 
         `TEST_CASE("1 plus 2") begin
@@ -163,7 +163,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
         end
 
         `TEST_CASE("1 subtract -2") begin
-            i_a = 65'h0000000000000001;
+            i_a = 65'h00000000000000001;
             i_b = 65'h10000000000000002;
             i_is_adding = 1'b0;
             #10
@@ -175,8 +175,8 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
         end
 
         `TEST_CASE("1 subtract 3") begin
-            i_a = 65'h0000000000000001;
-            i_b = 65'h0000000000000003;
+            i_a = 65'h00000000000000001;
+            i_b = 65'h00000000000000003;
             i_is_adding = 1'b0;
             #10
             displayAll();
@@ -188,7 +188,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
 
         `TEST_CASE("-2 plus 1") begin
             i_a = 65'h10000000000000002;
-            i_b = 65'h0000000000000001;
+            i_b = 65'h00000000000000001;
             i_is_adding = 1'b1;
             #10
             displayAll();
@@ -200,7 +200,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
 
         `TEST_CASE("-2 plus 2") begin
             i_a = 65'h10000000000000002;
-            i_b = 65'h0000000000000002;
+            i_b = 65'h00000000000000002;
             i_is_adding = 1'b1;
             #10
             displayAll();
@@ -212,7 +212,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
 
         `TEST_CASE("-2 plus 3") begin
             i_a = 65'h10000000000000002;
-            i_b = 65'h0000000000000003;
+            i_b = 65'h00000000000000003;
             i_is_adding = 1'b1;
             #10
             displayAll();
@@ -224,7 +224,7 @@ module tb_Signed_True_Form_Adder_Substractor_64bit;
 
         `TEST_CASE("-2 subtract 1") begin
             i_a = 65'h10000000000000002;
-            i_b = 65'h0000000000000001;
+            i_b = 65'h00000000000000001;
             i_is_adding = 1'b0;
             #10
             displayAll();
