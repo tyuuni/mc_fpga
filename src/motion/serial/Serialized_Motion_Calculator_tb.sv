@@ -10,10 +10,10 @@ module tb_Serialized_Motion_Calculator;
     reg [15:0] i_unsigned_t;
 
     reg [35:0] i_is_3rd_degree_polynomial;
-    reg [35:0] i_3rd_degree_polynomial_a3;
-    reg [35:0] i_3rd_degree_polynomial_a2;
-    reg [35:0] i_3rd_degree_polynomial_a1;
-    reg [35:0] i_3rd_degree_polynomial_a0;
+    reg [35:0] i_3a3;
+    reg [35:0] i_3a3_plus_2a2;
+    reg [35:0] i_a1_plus_a2_plus_a3;
+    reg [35:0] i_pt;
 
     wire [35:0] o_multipler;
     wire [35:0] o_multiplicand;
@@ -41,10 +41,10 @@ module tb_Serialized_Motion_Calculator;
             i_product = 72'd0;
             i_sum = 36'd0;
             i_is_3rd_degree_polynomial = 0;
-            i_3rd_degree_polynomial_a3 = 0;
-            i_3rd_degree_polynomial_a2 = 0;
-            i_3rd_degree_polynomial_a1 = 0;
-            i_3rd_degree_polynomial_a0 = 0;
+            i_3a3 = 0;
+            i_3a3_plus_2a2 = 0;
+            i_a1_plus_a2_plus_a3 = 0;
+            i_pt = 0;
         end
 
         `TEST_CASE("should calculate polynomial correctly") begin
@@ -79,10 +79,10 @@ module tb_Serialized_Motion_Calculator;
         .i_sys_clock(i_sys_clock),
         .i_unsigned_t(i_unsigned_t),
         .i_is_3rd_degree_polynomial(i_is_3rd_degree_polynomial),
-        .i_3rd_degree_polynomial_a3(i_3rd_degree_polynomial_a3),
-        .i_3rd_degree_polynomial_a2(i_3rd_degree_polynomial_a2),
-        .i_3rd_degree_polynomial_a1(i_3rd_degree_polynomial_a1),
-        .i_3rd_degree_polynomial_a0(i_3rd_degree_polynomial_a0),
+        .i_3a3(i_3a3),
+        .i_3a3_plus_2a2(i_3a3_plus_2a2),
+        .i_a1_plus_a2_plus_a3(i_a1_plus_a2_plus_a3),
+        .i_pt(i_pt),
 
         .o_multipler(o_multipler),
         .o_multiplicand(o_multiplicand),
