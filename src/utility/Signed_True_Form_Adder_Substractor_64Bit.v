@@ -23,54 +23,31 @@ module Signed_True_Form_Adder_Substractor_64Bit (
     input [64:0] i_b,
     output [64:0] o_result
 );
-
-    wire [`VAlUE_BITS] o_a;
-    wire [`VAlUE_BITS] o_b;
-    wire should_add;
-
-    Sign_Handler_64bit sign_handler (
-        .i_is_adding(i_is_adding),
-        .i_a(i_a),
-        .i_b(i_b),
-        .o_a(o_a),
-        .o_b(o_b),
-        .o_is_adding(should_add),
-        .o_sign(o_result[`SIGN_BIT])
-    );
-
-    Adder_Substractor_Unsigned_64Bit adder_substractor (
-        .Add_Sub(should_add),
-        .DataA(o_a),
-        .DataB(o_b),
-        .Result(o_result[`VAlUE_BITS])
-    );
-endmodule
-
-
-// TODO: modelsim不支持内置模块仿真，所以独立出handler来进行单元测试
-module Sign_Handler_64bit(
-    input i_is_adding,
-    input [64:0] i_a,
-    input [64:0] i_b,
-    output [`VAlUE_BITS] o_a,
-    output [`VAlUE_BITS] o_b,
-    output o_is_adding,
-    output o_sign
-);
-
     wire a_b_having_opposite_signs = i_a[`SIGN_BIT] ^ i_b[`SIGN_BIT];
     wire should_substract = (i_is_adding & a_b_having_opposite_signs)
         | (~i_is_adding & ~a_b_having_opposite_signs);
-    wire b_bigger_than_a = i_a[`VAlUE_BITS] < i_b[`VAlUE_BITS];
+    wire b_bigger_than_a_63_48 = i_a[63:48] < i_b[63:48];
+    wire b_equaling_a_63_48 = i_a[63:48] == i_b[63:48];
+    wire b_bigger_than_a_47_32 = i_a[47:32] < i_b[47:32];
+    wire b_equaling_a_47_32 = i_a[47:32] == i_b[47:32];
+    wire b_bigger_than_a_31_16 = i_a[31:16] < i_b[31:16];
+    wire b_equaling_a_31_16 = i_a[31:16] == i_b[31:16];
+    wire b_bigger_than_a_15_0 = i_a[15:0] < i_b[15:0];
+    wire b_bigger_than_a_31_0 = b_bigger_than_a_31_16 | (b_equaling_a_31_16 & b_bigger_than_a_15_0);
+    wire b_bigger_than_a_47_0 = b_bigger_than_a_47_32 | (b_equaling_a_47_32 & b_bigger_than_a_31_0);
+    wire b_bigger_than_a = b_bigger_than_a_63_48 | (b_equaling_a_63_48 & b_bigger_than_a_47_0);
     wire should_switch_positions = should_substract & b_bigger_than_a;
 
-    assign o_is_adding = ~should_substract;
-    assign o_a = should_switch_positions ? i_b[`VAlUE_BITS] : i_a[`VAlUE_BITS];
-    assign o_b = should_switch_positions ? i_a[`VAlUE_BITS] : i_b[`VAlUE_BITS];
+    wire is_adding = ~should_substract;
     // 当结果的正负需要变成跟b一样时则改变a的符号，不如则选择a的符号
-    assign o_sign = i_is_adding ? i_a[`SIGN_BIT] ^ (should_substract & b_bigger_than_a) :
-    // TODO: 应该还有简化空间
-        o_a == o_b ? i_b[`SIGN_BIT] :
+    assign o_result[64] = i_is_adding ? i_a[`SIGN_BIT] ^ (should_substract & b_bigger_than_a) :
+        // TODO: 应该还有简化空间
+        i_a[63:0] == i_b[63:0] ? i_b[`SIGN_BIT] :
             should_substract ? (i_b[`SIGN_BIT] ^ b_bigger_than_a) : i_a[`SIGN_BIT];
 
+    wire [63:0] a_plus_b = i_a + i_b;
+    wire [63:0] a_minus_b = i_a - i_b;
+    wire [63:0] b_minus_a = i_b - i_a;
+
+    assign o_result[63:0] = is_adding ? a_plus_b : should_switch_positions ? b_minus_a : a_minus_b;
 endmodule

@@ -48,9 +48,6 @@
         <Source name="src/utility/Sin.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/utility/Signed_True_Form_Adder_Subtractor_N_Bits.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/utility/Signed_True_Form_Multiplier_36x36.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
