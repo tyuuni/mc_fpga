@@ -10,13 +10,20 @@ module Serialized_Motion_Calculator (
     input [36:0] i_a1_plus_a2_plus_a3,
     input [36:0] i_pt,
 
+    input i_is_harmonic,
+    input [36:0] i_amplitude_bits,
+    input [19:0] i_omega_bits,
+    input [19:0] i_phi_t_bits,
+    input [36:0] i_p0_bits,
+    output [19:0] o_phi_next_bits,
+
     output [36:0] o_multipler,
     output [36:0] o_multiplicand,
     input [72:0] i_product,
 
-    output [36:0] o_addend1,
-    output [36:0] o_addend2,
-    input [36:0] i_sum,
+    output [64:0] o_addend1,
+    output [64:0] o_addend2,
+    input [64:0] i_sum,
 
     output o_position_ready,
     output [36:0] o_position_bits
@@ -33,16 +40,29 @@ module Serialized_Motion_Calculator (
     reg [36:0] param3;
     reg [36:0] param4;
 
+    wire [36:0] polynomial_3rd_degree_addend1;
+    wire [36:0] polynomial_3rd_degree_addend2;
     wire [15:0] polynomial_3rd_degree_multipler;
     wire [36:0] polynomial_3rd_degree_multiplicand;
     wire polynomial_3rd_degree_done;
-    wire [36:0] polynomial_3rd_degree_position;
+    wire [36:0] polynomial_3rd_degree_result_bits;
 
-    assign o_position_ready = motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_done : 1'b0;
-    assign o_position_bits = polynomial_3rd_degree_position;
+    wire [64:0] harmonic_addend1;
+    wire [64:0] harmonic_addend2;
+    wire [36:0] harmonic_multiplier;
+    wire [36:0] harmonic_multiplicand;
+    wire harmonic_done;
+    wire [36:0] harmonic_result_bits;
 
-    assign o_multipler = motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multipler : 0;
-    assign o_multiplicand = motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multiplicand : 0;
+    assign o_position_ready = !is_under_calculation ? 0 :
+        motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_done : harmonic_done;
+    assign o_position_bits = !is_under_calculation ? 0 :
+        motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_result_bits : harmonic_result_bits ;
+
+    assign o_addend1 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { polynomial_3rd_degree_addend1[36], 28'd0, polynomial_3rd_degree_addend1 } : harmonic_addend1;
+    assign o_addend2 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { polynomial_3rd_degree_addend1[36], 28'd0, polynomial_3rd_degree_addend2 } : harmonic_addend2;
+    assign o_multipler = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { 1'b0, 20'd0, polynomial_3rd_degree_multipler } : harmonic_multiplier;
+    assign o_multiplicand = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multiplicand : harmonic_multiplicand;
 
     initial begin
         is_under_calculation <= 1'b0;
@@ -50,35 +70,18 @@ module Serialized_Motion_Calculator (
 
     always @(posedge i_sys_clock) begin
         if (i_is_3rd_degree_polynomial) begin
+            is_under_calculation <= 1'b1;
             motion_type <= POLYNOMIAL_3RD_DEGREE;
+        end else if (i_is_harmonic) begin
+            is_under_calculation <= 1'b1;
+            motion_type <= SIMPLE_HARMONIC;
         end else begin
             if (o_position_ready) begin
+                is_under_calculation <= 1'b0;
                 motion_type <= INVALID_MOTION_TYPE;
             end
         end
     end
-	
-	wire [20:0] unused;
-
-    // Pipelined_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
-    //     .i_sys_clock(i_sys_clock),
-    //     .i_data_ready(i_is_3rd_degree_polynomial),
-    //     .i_unsigned_t(i_unsigned_t),
-    //     .i_a3(i_3rd_degree_polynomial_a3),
-    //     .i_a2(i_3rd_degree_polynomial_a2),
-    //     .i_a1(i_3rd_degree_polynomial_a1),
-    //     .i_a0(i_3rd_degree_polynomial_a0),
-    //     .o_result_ready(polynomial_3rd_degree_done),
-    //     .o_result(polynomial_3rd_degree_position),
-    //
-    //     .o_multipler({unused, polynomial_3rd_degree_multipler}),
-    //     .o_multiplicand(polynomial_3rd_degree_multiplicand),
-    //     .i_product({i_product[72], i_product[35:0]}),
-    //
-    //     .o_addend1(o_addend1),
-    //     .o_addend2(o_addend2),
-    //     .i_sum(i_sum)
-    // );
 
     Pipelined_Differential_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
         .i_sys_clock(i_sys_clock),
@@ -89,14 +92,36 @@ module Serialized_Motion_Calculator (
         .i_a1_plus_a2_plus_a3(i_a1_plus_a2_plus_a3),
         .i_pt(i_pt),
         .o_result_ready(polynomial_3rd_degree_done),
-        .o_result_bits(polynomial_3rd_degree_position),
+        .o_result_bits(polynomial_3rd_degree_result_bits),
 
-        .o_multipler({unused, polynomial_3rd_degree_multipler}),
+        .o_multipler(polynomial_3rd_degree_multipler),
         .o_multiplicand(polynomial_3rd_degree_multiplicand),
         .i_product({i_product[72], i_product[35:0]}),
 
-        .o_addend1(o_addend1),
-        .o_addend2(o_addend2),
+        .o_addend1(polynomial_3rd_degree_addend1),
+        .o_addend2(polynomial_3rd_degree_addend2),
+        .i_sum({i_sum[64], i_sum[35:0]})
+    );
+
+    Pipelined_Simple_Harmonic_Calculator harmonic_instance (
+        .i_sys_clock(i_sys_clock),
+        .i_reset(i_reset),
+        .i_data_ready(i_is_harmonic),
+        .i_amplitude_bits(i_amplitude_bits),
+        .i_omega_bits(i_omega_bits),
+        .i_phi_t_bits(i_phi_t_bits),
+        .i_p0_bits(i_p0_bits),
+        .o_phi_next_bits(o_phi_next_bits),
+
+        .o_ready(harmonic_done),
+        .o_bits(harmonic_result_bits),
+
+        .o_multipler(harmonic_multiplier),
+        .o_multiplicand(harmonic_multiplicand),
+        .i_product(i_product),
+
+        .o_addend1(harmonic_addend1),
+        .o_addend2(harmonic_addend2),
         .i_sum(i_sum)
     );
 

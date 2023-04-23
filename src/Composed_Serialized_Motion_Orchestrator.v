@@ -238,6 +238,13 @@ module Composed_Serialized_Motion_Orchestrator (
     wire [36:0] decoded_a1_polynomial_3rd_degree;
     wire [36:0] decoded_a0_polynomial_3rd_degree;
 
+
+    wire decoded_is_simple_harmonic;
+    wire [36:0] decoded_amplitude_simple_harmonic;
+    wire [19:0] decoded_omega_simple_harmonic;
+    wire [19:0] decoded_phi0_simple_harmonic;
+    wire [36:0] decoded_p0_simple_harmonic;
+
     Single_Axis_Motion_Command_Decoder single_axis_command_decoder (
         .i_sys_clock(i_sys_clock),
         .i_instruction_ready(should_decode_motion_command),
@@ -250,17 +257,47 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_a3_polynomial_3rd_degree(decoded_a3_polynomial_3rd_degree),
         .o_a2_polynomial_3rd_degree(decoded_a2_polynomial_3rd_degree),
         .o_a1_polynomial_3rd_degree(decoded_a1_polynomial_3rd_degree),
-        .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree)
+        .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree),
+
+        .o_is_simple_harmonic(decoded_is_simple_harmonic),
+        .o_amplitude_simple_harmonic(decoded_amplitude_simple_harmonic),
+        .o_omega_simple_harmonic(decoded_omega_simple_harmonic),
+        .o_phi0_simple_harmonic(decoded_phi0_simple_harmonic),
+        .o_p0_simple_harmonic(decoded_p0_simple_harmonic)
     );
 
     wire [36:0] axis1_position;
     wire [36:0] axis2_position;
     wire [36:0] axis3_position;
 
+    reg [19:0] axis1_phi_t;
+    reg [19:0] axis2_phi_t;
+    reg [19:0] axis3_phi_t;
+
+    wire [19:0] phi_next_bits;
+
+    always @(posedge i_sys_clock) begin
+        if (position_calculated) begin
+            if (axis_no_under_calculation == 2'd1) begin
+                axis1_phi_t <= phi_next_bits;
+            end else if (axis_no_under_calculation == 2'd2) begin
+                axis2_phi_t <= phi_next_bits;
+            end else if (axis_no_under_calculation == 2'd3) begin
+                axis3_phi_t <= phi_next_bits;
+            end
+        end
+    end
+
     wire [36:0] pt = time_counter_euqaling_0 ? decoded_a0_polynomial_3rd_degree :
         axis_no_under_calculation == 2'd1 ? axis1_position :
         axis_no_under_calculation == 2'd2 ? axis2_position :
             axis_no_under_calculation == 2'd3 ? axis3_position: 0;
+
+    wire [19:0] phi_t = time_counter_euqaling_0 ? decoded_phi0_simple_harmonic :
+        axis_no_under_calculation == 2'd1 ? axis1_phi_t :
+            axis_no_under_calculation == 2'd2 ? axis2_phi_t :
+                axis_no_under_calculation == 2'd3 ? axis3_phi_t: 0;
+
     wire [36:0] position_bits;
 
     Composed_Serialized_Motion_Calculator motion_calculator (
@@ -272,6 +309,13 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_3a3_plus_2a2(decoded_a2_polynomial_3rd_degree),
         .i_a1_plus_a2_plus_a3(decoded_a1_polynomial_3rd_degree),
         .i_pt(pt),
+
+        .i_is_harmonic(decoded_is_simple_harmonic),
+        .i_amplitude_bits(decoded_amplitude_simple_harmonic),
+        .i_omega_bits(decoded_omega_simple_harmonic),
+        .i_phi_t_bits(phi_t),
+        .i_p0_bits(decoded_p0_simple_harmonic),
+        .o_phi_next_bits(phi_next_bits),
 
         .o_position_ready(position_calculated),
         .o_position_bits(position_bits)
@@ -480,18 +524,25 @@ module Composed_Serialized_Motion_Calculator (
     input [36:0] i_a1_plus_a2_plus_a3,
     input [36:0] i_pt,
 
+    input i_is_harmonic,
+    input [36:0] i_amplitude_bits,
+    input [19:0] i_omega_bits,
+    input [19:0] i_phi_t_bits,
+    input [36:0] i_p0_bits,
+    output [19:0] o_phi_next_bits,
+
     output o_position_ready,
     output [36:0] o_position_bits
 );
 
-    wire [36:0] addend1;
-    wire [36:0] addend2;
+    wire [64:0] addend1;
+    wire [64:0] addend2;
     wire [64:0] sum;
 
     Signed_True_Form_Adder_Substractor_64Bit adder_instance (
         .i_is_adding(1'b1),
-        .i_a({addend1[36], 28'd0, addend1[35:0]}),
-        .i_b({addend2[36], 28'd0, addend2[35:0]}),
+        .i_a(addend1),
+        .i_b(addend2),
         .o_result(sum)
     );
 
@@ -514,13 +565,20 @@ module Composed_Serialized_Motion_Calculator (
         .i_a1_plus_a2_plus_a3(i_a1_plus_a2_plus_a3),
         .i_pt(i_pt),
 
+        .i_is_harmonic(i_is_harmonic),
+        .i_amplitude_bits(i_amplitude_bits),
+        .i_omega_bits(i_omega_bits),
+        .i_phi_t_bits(i_phi_t_bits),
+        .i_p0_bits(i_p0_bits),
+        .o_phi_next_bits(o_phi_next_bits),
+
         .o_multipler(multiplier),
         .o_multiplicand(multiplicand),
         .i_product(product),
 
         .o_addend1(addend1),
         .o_addend2(addend2),
-        .i_sum({sum[64], sum[35:0]}),
+        .i_sum(sum),
 
         .o_position_ready(o_position_ready),
         .o_position_bits(o_position_bits)

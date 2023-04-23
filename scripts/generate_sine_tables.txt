@@ -1,0 +1,19 @@
+# mathematica codes
+
+sineTableHigherBits = OpenWrite["/tmp/sine_values_0_to_511_of_half_PI.mem"]
+f[x_] := IntegerString[Round[N[Sin[Pi/2*x], 100]*2^36], 16, 9]
+For[i = 0, i < 512, i++, WriteString[sineTableHigherBits, f[i/512], "\n"]]
+Close[sineTableHigherBits]
+
+sineTableLowerBits = OpenWrite["/tmp/sine_values_0_to_511_of_1_out_of_512_half_PI.mem"]
+g[x_] := IntegerString[Round[N[Sin[Pi/2/512*x], 100]*2^36], 16, 9]
+For[i = 0, i < 512, i++, WriteString[sineTableLowerBits, g[i/512], "\n"]]
+Close[sineTableLowerBits]
+
+// 存储1-cosx可以优化ebr: 2 -> 1
+cosineTableLowerBits =
+ OpenWrite["/tmp/cosine_values_0_to_511_of_1_out_of_512_half_PI.mem"]
+h[x_] := IntegerString[Round[N[Cos[Pi/2/512*x], 100]*2^36], 16, 9]
+For[i = 0, i < 512, i++,
+ WriteString[cosineTableLowerBits, h[i/512], "\n"]]
+Close[cosineTableLowerBits]

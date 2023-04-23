@@ -69,6 +69,27 @@
         <Source name="src/motion/serial/Serialized_Motion_Calculator.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
+        <Source name="src/motion/serial/Pipelined_2nd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Pipelined_Differential_3rd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Sine_Table_Next_9Bits.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Cosine_Table_Next_9Bits.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Sine_Table_9Bits.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Pipelined_Simple_Harmonic_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Sin.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
             <Options/>
         </Source>

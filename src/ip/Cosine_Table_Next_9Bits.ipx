@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DiamondModule name="Cosine_Table_Next_9Bits" module="Cosine_Table_Next_9Bits" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 04 17 17:36:16.291" version="5.4" type="Module" synthesis="synplify" source_format="Verilog HDL">
+  <Package>
+		<File name="/home/wenchao/repo/fpga/scripts/cosine_values_0_to_511_of_1_out_of_512_half_PI.mem" type="mem" modified="2023 04 17 15:24:13.000"/>
+		<File name="Cosine_Table_Next_9Bits.lpc" type="lpc" modified="2023 04 17 17:36:14.000"/>
+		<File name="Cosine_Table_Next_9Bits.v" type="top_level_verilog" modified="2023 04 17 17:36:14.000"/>
+		<File name="Cosine_Table_Next_9Bits_tmpl.v" type="template_verilog" modified="2023 04 17 17:36:14.000"/>
+		<File name="tb_Cosine_Table_Next_9Bits_tmpl.v" type="testbench_verilog" modified="2023 04 17 17:36:14.000"/>
+  </Package>
+</DiamondModule>
