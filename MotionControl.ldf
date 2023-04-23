@@ -3,6 +3,63 @@
     <Options/>
     <Implementation title="impl" dir="impl" description="impl" synthesis="synplify" default_strategy="Strategy1">
         <Options def_top="Top" top="Top"/>
+        <Source name="src/ip/Sine_Table_9Bits.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Sine_Table_Next_9Bits.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Cosine_Table_Next_9Bits.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Multiplier_Unsigned_36x36.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Adder_Substractor_Unsigned_64Bit.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Cross_Axis_Motion_Command_FIFO.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Axis_Motion_Command_FIFO.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Pipelined_Simple_Harmonic_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Pipelined_Differential_3rd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Pipelined_2nd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Pipelined_3rd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/serial/Serialized_Motion_Calculator.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/Single_Axis_Motion_Command_Decoder.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/Cross_Axis_Motion_Command_Decoder.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Sin.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Signed_True_Form_Adder_Subtractor_N_Bits.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Signed_True_Form_Multiplier_36x36.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Bits_Connector_Byte_To_N_Bytes.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/utility/Signed_True_Form_Adder_Substractor_64Bit.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="src/SPI_Slave.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -24,70 +81,13 @@
         <Source name="src/Motor_Pre_Examiner.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/ip/Adder_Substractor_Unsigned_64Bit.ipx" type="IPX_Module" type_short="IPX">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Signed_True_Form_Adder_Substractor_64Bit.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Bits_Connector_Byte_To_N_Bytes.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/ip/Cross_Axis_Motion_Command_FIFO.ipx" type="IPX_Module" type_short="IPX">
-            <Options/>
-        </Source>
-        <Source name="src/ip/Axis_Motion_Command_FIFO.ipx" type="IPX_Module" type_short="IPX">
-            <Options/>
-        </Source>
         <Source name="src/Buffering_Command_Byte_By_Byte_Parser.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Signed_True_Form_Multiplier_36x36.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Signed_True_Form_Adder_Subtractor_N_Bits.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/motion/serial/Pipelined_3rd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/ip/Multiplier_Unsigned_36x36.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>
         <Source name="src/Differential_Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/Composed_Serialized_Motion_Orchestrator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/motion/Cross_Axis_Motion_Command_Decoder.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/motion/Single_Axis_Motion_Command_Decoder.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/motion/serial/Serialized_Motion_Calculator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/motion/serial/Pipelined_2nd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/motion/serial/Pipelined_Differential_3rd_Degree_Polynomial_Calculator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/ip/Sine_Table_Next_9Bits.ipx" type="IPX_Module" type_short="IPX">
-            <Options/>
-        </Source>
-        <Source name="src/ip/Cosine_Table_Next_9Bits.ipx" type="IPX_Module" type_short="IPX">
-            <Options/>
-        </Source>
-        <Source name="src/ip/Sine_Table_9Bits.ipx" type="IPX_Module" type_short="IPX">
-            <Options/>
-        </Source>
-        <Source name="src/motion/serial/Pipelined_Simple_Harmonic_Calculator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Sin.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
