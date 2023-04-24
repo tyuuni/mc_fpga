@@ -188,25 +188,38 @@ module Composed_Serialized_Motion_Orchestrator (
 
     wire is_truely_under_motion = is_under_motion && current_command_no != 0;
     reg should_decode_motion_command;
+    reg should_start_transform;
     reg [1:0] axis_no_under_calculation;
-    wire position_calculated;
+
+    wire motion_position_calculated;
+    wire transformed_position_calculated;
 
     initial begin
         should_decode_motion_command <= 1'b0;
         axis_no_under_calculation <= 2'd0;
     end
 
+    localparam CACULATE_MOTION = 0;
+    localparam CACULATE_VECTOR = 1;
+
+    reg calculation_stage;
+
     always @(posedge i_sys_clock) begin
         if (is_truely_under_motion) begin
             if (period_counter == 0) begin
+                calculation_stage <= CACULATE_MOTION;
                 axis_no_under_calculation <= 2'd1;
                 should_decode_motion_command <= 1'b1;
-            end else begin
+                should_start_transform <= 1'b0;
+            end else if (calculation_stage == CACULATE_MOTION) begin
                 if (axis_no_under_calculation != 0) begin
-                    if (position_calculated) begin
+                    if (motion_position_calculated) begin
                         if (axis_no_under_calculation == `AXIS_NUMBER) begin
-                            axis_no_under_calculation <= 2'd0;
                             should_decode_motion_command <= 1'b0;
+                            // next stage
+                            axis_no_under_calculation <= 2'd1;
+                            calculation_stage <= CACULATE_VECTOR;
+                            should_start_transform <= 1'b1;
                         end else begin
                             axis_no_under_calculation <= axis_no_under_calculation + 1;
                             should_decode_motion_command <= 1'b1;
@@ -215,9 +228,21 @@ module Composed_Serialized_Motion_Orchestrator (
                         should_decode_motion_command <= 1'b0;
                     end
                 end
+            end else begin
+                if (axis_no_under_calculation != 0) begin
+                    if (transformed_position_calculated) begin
+                        if (axis_no_under_calculation == `AXIS_NUMBER) begin
+                            axis_no_under_calculation <= 2'd0;
+                            should_start_transform <= 1'b0;
+                        end else begin
+                            axis_no_under_calculation <= axis_no_under_calculation + 1;
+                            should_start_transform <= 1'b1;
+                        end
+                    end else begin
+                        should_start_transform <= 1'b0;
+                    end
+                end
             end
-        end else begin
-            axis_no_under_calculation <= 2'd0;
         end
     end
 
@@ -266,24 +291,29 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_p0_simple_harmonic(decoded_p0_simple_harmonic)
     );
 
-    wire [36:0] axis1_position;
-    wire [36:0] axis2_position;
-    wire [36:0] axis3_position;
-
     reg [19:0] axis1_phi_t;
     reg [19:0] axis2_phi_t;
     reg [19:0] axis3_phi_t;
 
     wire [19:0] phi_next_bits;
 
+    reg [36:0] axis1_next_motion_position;
+    reg [36:0] axis2_next_motion_position;
+    reg [36:0] axis3_next_motion_position;
+
+    wire [36:0] calculated_motion_position_bits;
+
     always @(posedge i_sys_clock) begin
-        if (position_calculated) begin
+        if (motion_position_calculated) begin
             if (axis_no_under_calculation == 2'd1) begin
                 axis1_phi_t <= phi_next_bits;
+                axis1_next_motion_position <= calculated_motion_position_bits;
             end else if (axis_no_under_calculation == 2'd2) begin
                 axis2_phi_t <= phi_next_bits;
+                axis2_next_motion_position <= calculated_motion_position_bits;
             end else if (axis_no_under_calculation == 2'd3) begin
                 axis3_phi_t <= phi_next_bits;
+                axis3_next_motion_position <= calculated_motion_position_bits;
             end
         end
     end
@@ -298,9 +328,41 @@ module Composed_Serialized_Motion_Orchestrator (
             axis_no_under_calculation == 2'd2 ? axis2_phi_t :
                 axis_no_under_calculation == 2'd3 ? axis3_phi_t: 0;
 
-    wire [36:0] position_bits;
 
-    Composed_Serialized_Motion_Calculator motion_calculator (
+    wire [64:0] vector_addend1;
+    wire [64:0] vector_addend2;
+
+    wire [64:0] motion_addend1;
+    wire [64:0] motion_addend2;
+
+    wire [64:0] addend1 = calculation_stage == CACULATE_MOTION ? motion_addend1 : vector_addend1;
+    wire [64:0] addend2 = calculation_stage == CACULATE_MOTION ? motion_addend2 : vector_addend2;
+    wire [64:0] sum;
+
+    Signed_True_Form_Adder_Substractor_64Bit adder_instance (
+        .i_is_adding(1'b1),
+        .i_a(motion_addend1),
+        .i_b(motion_addend2),
+        .o_result(sum)
+    );
+
+    wire [36:0] motion_multiplier;
+    wire [36:0] motion_multiplicand;
+
+    wire [36:0] vector_multiplier;
+    wire [36:0] vector_multiplicand;
+
+    wire [36:0] multiplier = calculation_stage == CACULATE_MOTION ? motion_multiplier : vector_multiplier;
+    wire [36:0] multiplicand = calculation_stage == CACULATE_MOTION ? motion_multiplicand : vector_multiplicand;
+    wire [72:0] product;
+
+    Signed_True_Form_Multiplier_36x36 multiplier_instance (
+        .i_mulplier(multiplier),
+        .i_multiplicand(multiplicand),
+        .o_product(product)
+    );
+
+    Serialized_Motion_Calculator calculator_instance (
         .i_sys_clock(i_sys_clock),
         .i_unsigned_t(time_counter),
 
@@ -317,15 +379,71 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_p0_bits(decoded_p0_simple_harmonic),
         .o_phi_next_bits(phi_next_bits),
 
-        .o_position_ready(position_calculated),
-        .o_position_bits(position_bits)
+        .o_multipler(motion_multiplier),
+        .o_multiplicand(motion_multiplicand),
+        .i_product(product),
+
+        .o_addend1(motion_addend1),
+        .o_addend2(motion_addend2),
+        .i_sum(sum),
+
+        .o_position_ready(motion_position_calculated),
+        .o_position_bits(calculated_motion_position_bits)
     );
 
+    reg diff_calculated;
+    reg [1:0] axis_no_under_diff_calculation;
+
+    wire [36:0] calculated_transformed_position;
+    reg [36:0] axis1_next_transformed_position;
+    reg [36:0] axis2_next_transformed_position;
+    reg [36:0] axis3_next_transformed_position;
+
+    always @(posedge i_sys_clock) begin
+        diff_calculated <= transformed_position_calculated;
+        if (transformed_position_calculated) begin
+            if (axis_no_under_calculation == 2'd1) begin
+                axis1_next_transformed_position <= calculated_transformed_position;
+                axis_no_under_diff_calculation <= 2'd1;
+            end else if (axis_no_under_calculation == 2'd2) begin
+                axis2_next_transformed_position <= calculated_transformed_position;
+                axis_no_under_diff_calculation <= 2'd2;
+            end else if (axis_no_under_calculation == 2'd3) begin
+                axis3_next_transformed_position <= calculated_transformed_position;
+                axis_no_under_diff_calculation <= 2'd3;
+            end
+        end
+    end
+
+    Vector3_Inner_Product vector3_inner_product_instance (
+        .i_sys_clock(i_sys_clock),
+        .i_start_calculation(should_start_transform),
+        .i_reset(i_reset),
+        .i_a_is_1(1'b1),
+        .i_a_bits(),
+        .i_b_is_1(1'b1),
+        .i_b_bits(),
+        .i_c_is_1(1'b1),
+        .i_c_bits(),
+        .i_x_bits(axis1_next_motion_position),
+        .i_y_bits(axis2_next_motion_position),
+        .i_z_bits(axis3_next_motion_position),
+        .o_result_ready(transformed_position_calculated),
+        .o_result_bits(calculated_transformed_position),
+
+        .o_multiplier(vector_multiplier),
+        .o_multiplicand(vector_multiplicand),
+        .i_product(product),
+
+        .o_addend1(vector_addend1),
+        .o_addend2(vector_addend2),
+        .i_sum(sum)
+    );
 
     wire enable_output = is_truely_under_motion && period_counter_plus_one == current_period;
     wire should_switch_to_next = is_truely_under_motion && period_counter == 0;
 
-    wire [64:0] sum;
+    wire [64:0] diff;
     wire [32:0] axis1_minuend_bits;
     wire [32:0] axis1_subtrahend_bits;
 
@@ -340,9 +458,9 @@ module Composed_Serialized_Motion_Orchestrator (
 
         .i_reset(i_reset),
         .i_switch_to_next(should_switch_to_next),
-        .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd1),
-        .i_next_position_bits(position_bits),
-        .i_difference_bits({sum[64], sum[15:0]}),
+        .i_next_position_bits(axis1_next_transformed_position),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd1),
+        .i_difference_bits({diff[64], diff[7:0]}),
 
         .o_pulse(o_axis1_pulse),
         .o_direction(o_axis1_direction),
@@ -360,9 +478,9 @@ module Composed_Serialized_Motion_Orchestrator (
 
         .i_reset(i_reset),
         .i_switch_to_next(should_switch_to_next),
-        .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd2),
-        .i_next_position_bits(position_bits),
-        .i_difference_bits({sum[64], sum[15:0]}),
+        .i_next_position_bits(axis2_next_transformed_position),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd2),
+        .i_difference_bits({diff[64], diff[7:0]}),
 
         .i_output_enable(enable_output),
 
@@ -382,9 +500,9 @@ module Composed_Serialized_Motion_Orchestrator (
 
         .i_reset(i_reset),
         .i_switch_to_next(should_switch_to_next),
-        .i_next_position_ready(position_calculated && axis_no_under_calculation == 2'd3),
-        .i_next_position_bits(position_bits),
-        .i_difference_bits({sum[64], sum[15:0]}),
+        .i_next_position_bits(axis3_next_transformed_position),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd3),
+        .i_difference_bits({diff[64], diff[7:0]}),
 
         .i_output_enable(enable_output),
 
@@ -394,14 +512,15 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_position_bits(axis3_position)
     );
 
-    wire [32:0] axis_next_position = {position_bits[36], position_bits[35:4] + 1};
+    // 注意这里依赖calculated_transformed_position输出时至少保持两个时钟周期
+    wire [32:0] axis_next_position = {calculated_transformed_position[36], calculated_transformed_position[35:4] + 1};
     wire [32:0] axis_position = {pt[36], pt[35:4] + 1};
 
-    Signed_True_Form_Adder_Substractor_64Bit adder_instance (
+    Signed_True_Form_Adder_Substractor_64Bit substractor_instance (
         .i_is_adding(1'b0),
         .i_a({axis_next_position[32], 32'd0, axis_next_position[31:0]}),
         .i_b({axis_position[32], 32'd0, axis_position[31:0]}),
-        .o_result(sum)
+        .o_result(diff)
     );
 endmodule
 
@@ -511,76 +630,5 @@ module Composed_Single_Axis_Command_Buffer (
         .i_data_bits(read_data),
         .o_data_ready(o_command_ready),
         .o_data_bits(o_command_bits)
-    );
-endmodule
-
-module Composed_Serialized_Motion_Calculator (
-    input i_sys_clock,
-    input [15:0] i_unsigned_t,
-
-    input i_is_3rd_degree_polynomial,
-    input [36:0] i_3a3,
-    input [36:0] i_3a3_plus_2a2,
-    input [36:0] i_a1_plus_a2_plus_a3,
-    input [36:0] i_pt,
-
-    input i_is_harmonic,
-    input [36:0] i_amplitude_bits,
-    input [19:0] i_omega_bits,
-    input [19:0] i_phi_t_bits,
-    input [36:0] i_p0_bits,
-    output [19:0] o_phi_next_bits,
-
-    output o_position_ready,
-    output [36:0] o_position_bits
-);
-
-    wire [64:0] addend1;
-    wire [64:0] addend2;
-    wire [64:0] sum;
-
-    Signed_True_Form_Adder_Substractor_64Bit adder_instance (
-        .i_is_adding(1'b1),
-        .i_a(addend1),
-        .i_b(addend2),
-        .o_result(sum)
-    );
-
-    wire [36:0] multiplier;
-    wire [36:0] multiplicand;
-    wire [72:0] product;
-
-    Signed_True_Form_Multiplier_36x36 multiplier_instance (
-        .i_mulplier(multiplier),
-        .i_multiplicand(multiplicand),
-        .o_product(product)
-    );
-
-    Serialized_Motion_Calculator calculator_instance (
-        .i_sys_clock(i_sys_clock),
-        .i_unsigned_t(i_unsigned_t),
-        .i_is_3rd_degree_polynomial(i_is_3rd_degree_polynomial),
-        .i_3a3(i_3a3),
-        .i_3a3_plus_2a2(i_3a3_plus_2a2),
-        .i_a1_plus_a2_plus_a3(i_a1_plus_a2_plus_a3),
-        .i_pt(i_pt),
-
-        .i_is_harmonic(i_is_harmonic),
-        .i_amplitude_bits(i_amplitude_bits),
-        .i_omega_bits(i_omega_bits),
-        .i_phi_t_bits(i_phi_t_bits),
-        .i_p0_bits(i_p0_bits),
-        .o_phi_next_bits(o_phi_next_bits),
-
-        .o_multipler(multiplier),
-        .o_multiplicand(multiplicand),
-        .i_product(product),
-
-        .o_addend1(addend1),
-        .o_addend2(addend2),
-        .i_sum(sum),
-
-        .o_position_ready(o_position_ready),
-        .o_position_bits(o_position_bits)
     );
 endmodule
