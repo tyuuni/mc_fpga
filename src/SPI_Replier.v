@@ -1,7 +1,8 @@
-
+`include "./include/config.vh"
 
 module SPI_Replier (
     input i_sys_clock,
+    input i_reset,
     input i_reply_data_ready,
     input [63:0] i_reply_data_bits,
     output o_spi_tx_ready,
@@ -23,13 +24,12 @@ module SPI_Replier (
     assign o_spi_tx_next_bit = reply_data_bits[55];
     assign o_spi_tx_ready = is_under_tx_transmission;
 
-    initial begin
-        is_under_tx_transmission <= 1'b1;
-        sent_byte_count <= 4'd1;
-        reply_data_bits <= 64'h0123456789ABCDEF;
-    end
-
     always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_under_tx_transmission <= `SPI_INIT_REPLY_ENABLE;
+            sent_byte_count <= 4'd1;
+            reply_data_bits <= `SPI_INIT_MAGIC_NUMBER;
+        end
         // 当处于向spi传输数据的时候忽略新的数据
         if (is_under_tx_transmission) begin
             if (i_spi_tx_acknowledged) begin

@@ -1,6 +1,4 @@
-`define CROSS_AXIS_COMMAND_SIZE_IN_BYTES 10
-`define SINGLE_AXIS_COMMAND_SIZE_IN_BYTES 20
-`define AXIS_NUMBER 3
+`include "./include/config.vh"
 
 module Composed_Serialized_Motion_Orchestrator (
     input i_sys_clock,
@@ -317,6 +315,10 @@ module Composed_Serialized_Motion_Orchestrator (
             end
         end
     end
+
+    wire [36:0] axis1_position;
+    wire [36:0] axis2_position;
+    wire [36:0] axis3_position;
 
     wire [36:0] pt = time_counter_euqaling_0 ? decoded_a0_polynomial_3rd_degree :
         axis_no_under_calculation == 2'd1 ? axis1_position :

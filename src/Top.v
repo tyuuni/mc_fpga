@@ -1,10 +1,5 @@
-`define TOP_COMMAND_SIZE_IN_BYTES 8
-`define MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES 20
+`include "./include/config.vh"
 
-`define CROSS_AXIS_COMMAND_SIZE_IN_BYTES 10
-`define SINGLE_AXIS_COMMAND_SIZE_IN_BYTES 20
-
-// TODO: 协议参数使用统一宏定义
 module Top(
     input i_sys_clock,
 
@@ -215,6 +210,7 @@ module Top(
 
     SPI_Replier spi_replier (
         .i_sys_clock(i_sys_clock),
+        .i_reset(reset),
         .i_spi_tx_acknowledged(spi_tx_ack),
         .i_reply_data_ready(top_level_command_ready),
         .i_reply_data_bits(top_level_command_bits),

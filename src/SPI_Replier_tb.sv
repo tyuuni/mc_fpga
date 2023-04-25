@@ -101,6 +101,7 @@ module tb_SPI_Replier;
 
     SPI_Replier test_instance (
         .i_sys_clock(sys_clock),
+        .i_reset(1'b0),
         .i_reply_data_ready(i_reply_data_ready),
         .i_reply_data_bits(i_reply_data_bits),
         .o_spi_tx_ready(o_spi_data_ready),

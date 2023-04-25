@@ -1,5 +1,4 @@
-`define CROSS_AXIS_COMMAND_SIZE_IN_BYTES 10
-`define SINGLE_AXIS_COMMAND_SIZE_IN_BYTES 20
+`include "./include/config.vh"
 
 module Buffering_Command_Byte_By_Byte_Parser (
     input i_sys_clock,

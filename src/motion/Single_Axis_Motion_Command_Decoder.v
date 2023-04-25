@@ -1,5 +1,4 @@
-// TODO: use unified macro definition
-`define COMMAND_SIZE_IN_BYTES 20
+`include "../include/config.vh"
 
 `define TYPE_BITS 159:152
 `define IO_CONTROL_BITS 151:144
@@ -8,7 +7,7 @@
 module Single_Axis_Motion_Command_Decoder (
     input i_sys_clock,
     input i_instruction_ready,
-    input [8 * (`COMMAND_SIZE_IN_BYTES) - 1:0] i_instruction_bits,
+    input [8 * (`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) - 1:0] i_instruction_bits,
 
     output o_is_at_rest,
     output [36:0] o_resting_position,
@@ -32,7 +31,7 @@ module Single_Axis_Motion_Command_Decoder (
     reg is_valid_instruction;
     reg delayed_is_valid_instruction;
     wire output_ready = ~is_valid_instruction & delayed_is_valid_instruction;
-    reg [8 * (`COMMAND_SIZE_IN_BYTES) - 1:0] instruction_bits;
+    reg [8 * (`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) - 1:0] instruction_bits;
 
     assign o_is_at_rest = output_ready & (instruction_bits[`TYPE_BITS] == AT_REST_MOTION_TYPE);
     assign o_resting_position[36] = instruction_bits[144];

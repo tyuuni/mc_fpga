@@ -21,8 +21,7 @@ module Differential_Periodical_Pulse_Issuer(
     output o_pulse,
     output o_direction,
 
-    output [36:0] o_position_bits,
-    output [36:0] o_next_position_bits
+    output [36:0] o_position_bits
 );
     reg [36:0] position;
     reg [8:0] diff;
