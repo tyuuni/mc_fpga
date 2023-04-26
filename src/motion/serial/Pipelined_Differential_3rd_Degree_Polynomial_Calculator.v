@@ -24,37 +24,29 @@ module Pipelined_Differential_3rd_Degree_Polynomial_Calculator(
     output [36:0] o_addend2,
     input [36:0] i_sum
 );
-    assign o_result_bits = i_sum;
-
-    reg [36:0] pt;
+    reg [36:0] result;
+    assign o_result_bits = result;
 
     reg is_submodule_under_calculation;
-
-    initial begin
-        is_submodule_under_calculation <= 1'b0;
-        o_result_ready <= 1'b0;
-    end
-
     wire submodule_calculated;
 
     always @(posedge i_sys_clock) begin
         if (i_data_ready) begin
             is_submodule_under_calculation <= 1'b1;
-            o_result_ready <= 1'b0;
-            pt <= i_pt;
-        end else if (submodule_calculated) begin
-            is_submodule_under_calculation <= 1'b0;
-            o_result_ready <= 1'b1;
-        end else if (o_result_ready) begin
-            o_result_ready <= 1'b0;
         end
+        if (submodule_calculated) begin
+            is_submodule_under_calculation <= 1'b0;
+            // TODO: 这里如果信号不稳定可以延后一个时钟输出
+            result <= i_sum;
+        end
+        o_result_ready <= submodule_calculated;
     end
 
     wire [36:0] submodule_result;
     wire [36:0] submodule_addend1;
     wire [36:0] submodule_addend2;
 
-    assign o_addend1 = is_submodule_under_calculation & ~submodule_calculated ? submodule_addend1 : pt;
+    assign o_addend1 = is_submodule_under_calculation & ~submodule_calculated ? submodule_addend1 : i_pt;
     // 这里依赖Pipelined_2nd_Degree_Polynomial_Calculator保持住o_result_bits
     assign o_addend2 = is_submodule_under_calculation & ~submodule_calculated ? submodule_addend2 : submodule_result;
 

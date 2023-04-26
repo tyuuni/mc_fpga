@@ -35,9 +35,11 @@ module Differential_Periodical_Pulse_Issuer(
     always @(i_sys_clock) begin
         if (i_reset) begin
             position <= 0;
-        end else if (i_switch_to_next) begin
+        end
+        if (i_switch_to_next) begin
             position <= i_next_position_bits;
-        end else if (i_diff_ready) begin
+        end
+        if (i_diff_ready) begin
             diff <= i_difference_bits;
         end
     end

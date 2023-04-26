@@ -2,6 +2,7 @@
 
 `timescale 1ns / 10 ps
 
+// TODO: make this work
 module tb_Sin;
     reg i_sys_clock;
     reg i_reset;

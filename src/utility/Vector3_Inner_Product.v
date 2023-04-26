@@ -52,14 +52,14 @@ module Vector3_Inner_Product (
                     if (i_a_is_1) begin
                         addend1 <= i_x_bits;
                     end else begin
-                        addend1 <= { i_product[72], i_product[71:36] };
+                        addend1 <= i_product[72:36];
                     end
                 end
                 STAGE_BxY: begin
                     if (i_b_is_1) begin
                         addend2 <= i_y_bits;
                     end else begin
-                        addend2 <= { i_product[72], i_product[71:36] };
+                        addend2 <= i_product[72:36];
                     end
                 end
                 STAGE_AX_PLUS_BY_AND_CxZ: begin
@@ -67,7 +67,7 @@ module Vector3_Inner_Product (
                     if (i_c_is_1) begin
                         addend2 <= i_z_bits;
                     end else begin
-                        addend2 <= { i_product[72], i_product[71:36] };
+                        addend2 <= i_product[72:36];
                     end
                 end
                 STAGE_FINAL_SUM: begin

@@ -18,59 +18,52 @@ module Pipelined_2nd_Degree_Polynomial_Calculator(
 
     output [36:0] o_addend1,
     output [36:0] o_addend2,
-    input [36:0] i_sum,
-
-    output d_is_under_calculation,
-    output d_stage
+    input [36:0] i_sum
 );
-    reg [15:0] t;
-    reg [36:0] a0;
-
     reg [36:0] result;
-    reg [36:0] addend;
-
-    assign o_multipler = t;
     assign o_result_bits = result;
-    assign o_multiplicand = result;
-    assign o_addend1 = i_product;
-    assign o_addend2 = addend;
 
     reg is_under_calculation;
-    reg stage;
+    localparam STAGE_A2xT = 0;
+    localparam STAGE_A2T_PLUS_A1 = 1;
+    localparam STAGE_A2TPA1xT = 2;
+    localparam STAGE_FINAL_SUM = 3;
+    reg [1:0] stage;
 
-    assign d_is_under_calculation = is_under_calculation;
-    assign d_stage = stage;
+    assign o_multipler = i_unsigned_t;
+    // 这里是条件选择而不是恒赋值为result可以少一个result <= i_a2的stage，同时保证信号的稳定
+    assign o_multiplicand = is_under_calculation && stage != STAGE_A2xT ? result : i_a2;
 
-    initial begin
-        is_under_calculation <= 1'b0;
-        o_result_ready <= 1'b0;
-    end
+    assign o_addend1 = result;
+    // 这里如此判断同样是为了保证信号稳定
+    assign o_addend2 = stage[1] ? i_a0 : i_a1;
 
     always @(posedge i_sys_clock) begin
         if (i_data_ready) begin
-            t <= i_unsigned_t;
-            a0 <= i_a0;
             is_under_calculation <= 1'b1;
-            // stage 0: prepare for a₂*t + a₁
-            stage <= 1'b0;
-            result <= i_a2;
-            addend <= i_a1;
-            o_result_ready <= 1'b0;
-        end else begin
-            if (is_under_calculation) begin
-                stage <= ~stage;
-                result <= i_sum;
-                if (~stage) begin
-                    addend <= a0;
-                end else begin
+            stage <= STAGE_A2xT;
+        end
+        if (is_under_calculation) begin
+            stage <= stage + 1;
+            case (stage)
+                STAGE_A2xT: begin
+                    result <= i_product;
+                end
+                STAGE_A2T_PLUS_A1: begin
+                    result <= i_sum;
+                end
+                STAGE_A2TPA1xT: begin
+                    result <= i_product;
+                end
+                STAGE_FINAL_SUM: begin
+                    result <= i_sum;
                     o_result_ready <= 1'b1;
                     is_under_calculation <= 1'b0;
                 end
-            end else begin
-                if (o_result_ready) begin
-                    o_result_ready <= 1'b0;
-                end
-            end
+            endcase
+        end
+        if (o_result_ready) begin
+            o_result_ready <= 1'b0;
         end
     end
 endmodule

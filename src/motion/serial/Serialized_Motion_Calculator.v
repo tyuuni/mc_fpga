@@ -35,11 +35,6 @@ module Serialized_Motion_Calculator (
     reg [1:0] motion_type;
     reg is_under_calculation;
 
-    reg [36:0] param1;
-    reg [36:0] param2;
-    reg [36:0] param3;
-    reg [36:0] param4;
-
     wire [36:0] polynomial_3rd_degree_addend1;
     wire [36:0] polynomial_3rd_degree_addend2;
     wire [15:0] polynomial_3rd_degree_multipler;

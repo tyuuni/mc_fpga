@@ -2,6 +2,7 @@
 
 `timescale 1ns / 1ns
 
+// TODO: unit tests stuck after introducion of "config.vh"
 module tb_SPI_Slave;
     localparam integer spi_clk_period_ns = 50;
     localparam integer sys_clk_period_ns = 10;
