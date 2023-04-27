@@ -28,10 +28,11 @@ module Differential_Periodical_Pulse_Issuer(
 
     assign o_position_bits = position;
 
-    always @(i_sys_clock) begin
+    always @(posedge i_sys_clock) begin
         if (i_reset) begin
             position <= 0;
-        end else if (i_switch_to_next) begin
+        end
+        if (i_switch_to_next) begin
             position <= i_next_position_bits;
         end
         if (i_diff_ready) begin
