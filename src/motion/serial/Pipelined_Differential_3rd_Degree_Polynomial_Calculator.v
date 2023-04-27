@@ -27,45 +27,53 @@ module Pipelined_Differential_3rd_Degree_Polynomial_Calculator(
     reg [36:0] result;
     assign o_result_bits = result;
 
+    reg submodule_calculated;
+
+    // 以下代码基本从Pipelined_2nd_Degree_Polynomial_Calculator拷贝，可以省去一个37位的寄存器存储结果
     reg is_submodule_under_calculation;
-    wire submodule_calculated;
+    localparam STAGE_A2xT = 0;
+    localparam STAGE_A2T_PLUS_A1 = 1;
+    localparam STAGE_A2TPA1xT = 2;
+    localparam STAGE_FINAL_SUM = 3;
+    reg [1:0] stage;
+
+    assign o_multipler = i_unsigned_t;
+    assign o_multiplicand = is_submodule_under_calculation && stage != STAGE_A2xT ? result : i_3a3;
+
+    assign o_addend1 = result;
+    assign o_addend2 = is_submodule_under_calculation ?
+        // 这里如此判断同样是为了保证信号稳定
+        (stage[1] ? i_a1_plus_a2_plus_a3 : i_3a3_plus_2a2)
+        : i_pt;
 
     always @(posedge i_sys_clock) begin
         if (i_data_ready) begin
             is_submodule_under_calculation <= 1'b1;
+            stage <= STAGE_A2xT;
         end
-        if (submodule_calculated) begin
-            is_submodule_under_calculation <= 1'b0;
-            // TODO: 这里如果信号不稳定可以延后一个时钟输出
-            result <= i_sum;
+        if (is_submodule_under_calculation) begin
+            stage <= stage + 1;
+            case (stage)
+                STAGE_A2xT: begin
+                    result <= i_product;
+                end
+                STAGE_A2T_PLUS_A1: begin
+                    result <= i_sum;
+                end
+                STAGE_A2TPA1xT: begin
+                    result <= i_product;
+                end
+                STAGE_FINAL_SUM: begin
+                    result <= i_sum;
+                    submodule_calculated <= 1'b1;
+                    is_submodule_under_calculation <= 1'b0;
+                end
+            endcase
         end
         o_result_ready <= submodule_calculated;
+        if (submodule_calculated) begin
+            submodule_calculated <= 1'b0;
+            result <= i_sum;
+        end
     end
-
-    wire [36:0] submodule_result;
-    wire [36:0] submodule_addend1;
-    wire [36:0] submodule_addend2;
-
-    assign o_addend1 = is_submodule_under_calculation & ~submodule_calculated ? submodule_addend1 : i_pt;
-    // 这里依赖Pipelined_2nd_Degree_Polynomial_Calculator保持住o_result_bits
-    assign o_addend2 = is_submodule_under_calculation & ~submodule_calculated ? submodule_addend2 : submodule_result;
-
-    Pipelined_2nd_Degree_Polynomial_Calculator calculator (
-        .i_sys_clock(i_sys_clock),
-        .i_data_ready(i_data_ready),
-        .i_unsigned_t(i_unsigned_t),
-        .i_a2(i_3a3),
-        .i_a1(i_3a3_plus_2a2),
-        .i_a0(i_a1_plus_a2_plus_a3),
-        .o_result_ready(submodule_calculated),
-        .o_result_bits(submodule_result),
-
-        .o_multipler(o_multipler),
-        .o_multiplicand(o_multiplicand),
-        .i_product(i_product),
-
-        .o_addend1(submodule_addend1),
-        .o_addend2(submodule_addend2),
-        .i_sum(i_sum)
-    );
 endmodule

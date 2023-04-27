@@ -308,8 +308,13 @@ module Composed_Serialized_Motion_Orchestrator (
     reg [36:0] axis1_next_motion_position;
     reg [36:0] axis2_next_motion_position;
     reg [36:0] axis3_next_motion_position;
+    reg [36:0] axis1_next_transformed_position;
+    reg [36:0] axis2_next_transformed_position;
+    reg [36:0] axis3_next_transformed_position;
 
     wire [36:0] calculated_motion_position_bits;
+    wire [36:0] calculated_transformed_position;
+
 
     always @(posedge i_sys_clock) begin
         if (motion_position_calculated) begin
@@ -322,6 +327,15 @@ module Composed_Serialized_Motion_Orchestrator (
             end else if (is_caclulating_axis_3) begin
                 axis3_phi_t <= phi_next_bits;
                 axis3_next_motion_position <= calculated_motion_position_bits;
+            end
+        end
+        if (transformed_position_calculated) begin
+            if (axis_no_under_calculation == 2'd1) begin
+                axis1_next_transformed_position <= calculated_transformed_position;
+            end else if (axis_no_under_calculation == 2'd2) begin
+                axis2_next_transformed_position <= calculated_transformed_position;
+            end else if (axis_no_under_calculation == 2'd3) begin
+                axis3_next_transformed_position <= calculated_transformed_position;
             end
         end
     end
@@ -400,23 +414,6 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_position_ready(motion_position_calculated),
         .o_position_bits(calculated_motion_position_bits)
     );
-
-    wire [36:0] calculated_transformed_position;
-    reg [36:0] axis1_next_transformed_position;
-    reg [36:0] axis2_next_transformed_position;
-    reg [36:0] axis3_next_transformed_position;
-
-    always @(posedge i_sys_clock) begin
-        if (transformed_position_calculated) begin
-            if (axis_no_under_calculation == 2'd1) begin
-                axis1_next_transformed_position <= calculated_transformed_position;
-            end else if (axis_no_under_calculation == 2'd2) begin
-                axis2_next_transformed_position <= calculated_transformed_position;
-            end else if (axis_no_under_calculation == 2'd3) begin
-                axis3_next_transformed_position <= calculated_transformed_position;
-            end
-        end
-    end
 
     Vector3_Inner_Product vector3_inner_product_instance (
         .i_sys_clock(i_sys_clock),

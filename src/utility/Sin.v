@@ -26,23 +26,21 @@ module Sin(
     localparam STAGE_SIN_19_9_X_COS_8_0 = 0;
     localparam STAGE_SIN_19_9_PLUS_HALF_PI_X_SIN_8_0 = 1;
     localparam STAGE_SUM = 2;
-    reg [19:0] alpha;
     reg is_under_calculation;
     reg [1:0] stage;
 
     reg [64:0] left_part;
     reg [64:0] right_part;
-    reg [36:0] result;
 
     assign o_addend1 = left_part;
     assign o_addend2 = right_part;
-    assign o_bits = result;
+    assign o_bits = left_part[64:28];
 
-    wire [19:18] alpha_plus_half_pi = alpha[19:18] + 1;
-    wire [1:0] quadrant_bits = stage == STAGE_SIN_19_9_X_COS_8_0 ? alpha[19:18] : alpha_plus_half_pi;
+    wire [19:18] alpha_plus_half_pi = i_alpha_bits[19:18] + 1;
+    wire [1:0] quadrant_bits = stage == STAGE_SIN_19_9_X_COS_8_0 ? i_alpha_bits[19:18] : alpha_plus_half_pi;
     wire sign_of_higher_bits = quadrant_bits == 2'd3;
-    wire is_sin_of_higher_bits_1 = (quadrant_bits == 2'd1 || quadrant_bits == 2'd3) && alpha[17:9] == 0;
-    wire is_cosin_of_lower_bits_1 = alpha[8:0] == 0;
+    wire is_sin_of_higher_bits_1 = (quadrant_bits == 2'd1 || quadrant_bits == 2'd3) && i_alpha_bits[17:9] == 0;
+    wire is_cosin_of_lower_bits_1 = i_alpha_bits[8:0] == 0;
 
     wire [35:0] sin_of_higher_bits;
     wire [35:0] cosin_of_lower_bits;
@@ -53,14 +51,13 @@ module Sin(
             is_under_calculation <= 1'b0;
         end
         if (i_alpha_ready) begin
-            alpha <= i_alpha_bits;
             is_under_calculation <= 1'b1;
             stage <= STAGE_SIN_19_9_X_COS_8_0;
         end
         if (is_under_calculation) begin
+            stage <= stage + 1;
             case (stage)
                 STAGE_SIN_19_9_X_COS_8_0: begin
-                    stage <= STAGE_SIN_19_9_PLUS_HALF_PI_X_SIN_8_0;
                     if (is_sin_of_higher_bits_1) begin
                         if (is_cosin_of_lower_bits_1) begin
                             is_under_calculation <= 1'b0;
@@ -79,7 +76,6 @@ module Sin(
                     end
                 end
                 STAGE_SIN_19_9_PLUS_HALF_PI_X_SIN_8_0: begin
-                    stage <= STAGE_SUM;
                     right_part <= {
                         sign_of_higher_bits, 1'b0,
                         is_sin_of_higher_bits_1 ? {sin_of_lower_bits, 27'd0} : i_product[71:10]
@@ -88,35 +84,34 @@ module Sin(
                 STAGE_SUM: begin
                     is_under_calculation <= 1'b0;
                     o_ready <= 1'b1;
-                    result <= i_sum[64:28];
+                    left_part <= i_sum;
                 end
             endcase
         end
-
         if (o_ready) begin
             o_ready <= 1'b0;
         end
     end
 
     Sine_Table_9Bits table1 (
-        .Address(alpha[17:9]),
+        .Address(i_alpha_bits[17:9]),
         .OutClock(i_sys_clock),
-        .OutClockEn(is_under_calculation),
+        .OutClockEn(i_alpha_ready),
         .Reset(i_reset),
         .Q(sin_of_higher_bits)
     );
 
     Cosine_Table_Next_9Bits lower_bits_cos_table (
-        .Address(alpha[8:0]),
+        .Address(i_alpha_bits[8:0]),
         .OutClock(i_sys_clock),
-        .OutClockEn(is_under_calculation),
+        .OutClockEn(i_alpha_ready),
         .Reset(i_reset),
         .Q(cosin_of_lower_bits));
 
     Sine_Table_Next_9Bits lower_bits_sin_table (
-        .Address(alpha[8:0]),
+        .Address(i_alpha_bits[8:0]),
         .OutClock(i_sys_clock),
-        .OutClockEn(is_under_calculation),
+        .OutClockEn(i_alpha_ready),
         .Reset(i_reset),
         .Q(sin_of_lower_bits)
     );
