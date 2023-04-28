@@ -10,6 +10,7 @@
 */
 module Periodical_Pulse_Issuer (
     input i_sys_clock,
+    input i_reset,
     input i_config_data_ready,
     input [31:0] i_config_period,
     input [15:0] i_config_pulse_width,
@@ -17,7 +18,7 @@ module Periodical_Pulse_Issuer (
     input i_config_pulse_enabling_voltage_polarity,
 
     input i_output_enable,
-    input [15:0] i_pulses_to_emit,
+    input [7:0] i_pulses_to_emit,
     input i_is_positive_direction,
 
     output o_pulse,
@@ -42,26 +43,11 @@ module Periodical_Pulse_Issuer (
     assign d_positive_direction_voltage_polarity = positive_direction_enabling_voltage_polarity;
     assign d_pulse_enabling_voltage_polarity = pulse_enabling_voltage_polarity;
 
-    initial begin
-        pulse_width <= 16'b1;
-        o_direction <= 1'b0;
-        positive_direction_enabling_voltage_polarity <= 1'b0;
-        pulse_enabling_voltage_polarity <= 1'b0;
-    end
-
-    always @(posedge i_sys_clock) begin
-        if (i_config_data_ready) begin
-            pulse_width <= i_config_pulse_width;
-            positive_direction_enabling_voltage_polarity <= i_config_positive_direction_voltage_polarity;
-            pulse_enabling_voltage_polarity <= i_config_pulse_enabling_voltage_polarity;
-        end
-    end
-
     // 输出
     reg is_under_emitting;
     reg is_emitting_enabling_part;
-    reg [15:0] pulses_to_emit;
-    reg [15:0] emitted_pulses;
+    reg [7:0] pulses_to_emit;
+    reg [7:0] emitted_pulses;
     reg [15:0] pulse_width_counter;
 
     assign d_is_under_emitting = is_under_emitting;
@@ -71,16 +57,19 @@ module Periodical_Pulse_Issuer (
     assign d_pulse_width_counter = pulse_width_counter;
 
     wire [15:0] pulse_width_counter_plus_one = pulse_width_counter + 1;
-    wire [15:0] emitted_pulses_plus_one = emitted_pulses + 1;
-
-    initial begin
-        is_under_emitting <= 1'b0;
-        emitted_pulses <= 16'd0;
-    end
+    wire [7:0] emitted_pulses_plus_one = emitted_pulses + 1;
     
     assign o_pulse = is_under_emitting && emitted_pulses <= pulses_to_emit && is_emitting_enabling_part ? pulse_enabling_voltage_polarity : ~pulse_enabling_voltage_polarity;
 
     always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_under_emitting <= 1'b0;
+        end
+        if (i_config_data_ready) begin
+            pulse_width <= i_config_pulse_width;
+            positive_direction_enabling_voltage_polarity <= i_config_positive_direction_voltage_polarity;
+            pulse_enabling_voltage_polarity <= i_config_pulse_enabling_voltage_polarity;
+        end
         if (i_output_enable) begin
             o_direction <= i_is_positive_direction ? positive_direction_enabling_voltage_polarity : ~positive_direction_enabling_voltage_polarity;
             if (i_pulses_to_emit != 0) begin

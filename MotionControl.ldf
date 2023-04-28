@@ -57,6 +57,9 @@
         <Source name="src/utility/Signed_True_Form_Adder_Substractor_64Bit.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
+        <Source name="src/utility/Vector3_Inner_Product.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="src/SPI_Slave.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -75,9 +78,6 @@
         <Source name="src/Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Motor_Pre_Examiner.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/Buffering_Command_Byte_By_Byte_Parser.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -85,9 +85,6 @@
             <Options/>
         </Source>
         <Source name="src/Composed_Serialized_Motion_Orchestrator.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Vector3_Inner_Product.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">

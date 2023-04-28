@@ -119,52 +119,6 @@ module Top(
         .o_pre_exam_stop(pre_exam_stop)
     );
 
-    wire motor_pre_examiner_enable_pulse_output;
-    wire motor_pre_examiner_in_positive_direction;
-    wire [15:0] motor_pre_examiner_speed;
-
-    Motor_Pre_Examiner motor_pre_examiner(
-        .i_sys_clock(i_sys_clock),
-        .i_config_ppi_data_ready(pre_exam_config),
-        .i_config_period(pre_exam_period),
-        .i_config_pulse_width(),
-
-        .i_config_velocity_ready(pre_exam_config_acceleration),
-        .i_config_max_speed(pre_exam_max_speed),
-        .i_config_acceleration(pre_exam_acceleration),
-        .i_config_deceleration(pre_exam_deceleration),
-
-        .i_config_length_ready(pre_exam_config_direction_and_length),
-        .i_config_in_positive_direction(pre_exam_move_along_positive_direction),
-        .i_config_length_at_max_speed(pre_exam_length_at_max_speed),
-
-        .i_start(pre_exam_start),
-        .i_stop(pre_exam_stop),
-
-        .o_enable_pulse_output(motor_pre_examiner_enable_pulse_output),
-        .o_in_positive_direction(motor_pre_examiner_in_positive_direction),
-        .o_speed(motor_pre_examiner_speed),
-        .o_position()
-    );
-
-    Periodical_Pulse_Issuer motor_pre_examiner_pulse_issuer(
-        .i_sys_clock(i_sys_clock),
-        .i_config_period(),
-        .i_config_data_ready(pre_exam_config),
-        .i_config_pulse_width(pre_exam_pulse_width),
-        .i_config_positive_direction_voltage_polarity(pre_exam_positive_direction_voltage_polarity),
-        .i_config_pulse_enabling_voltage_polarity(pre_exam_pulse_enabling_voltage_polarity),
-
-        .i_output_enable(motor_pre_examiner_enable_pulse_output),
-        .i_pulses_to_emit(motor_pre_examiner_speed),
-        .i_is_positive_direction(motor_pre_examiner_in_positive_direction),
-
-        .o_pulse(o_motor_pre_examiner_pulse),
-        .o_direction(o_motor_pre_examiner_direction)
-    );
-
-
-
     wire cross_axis_command_ready;
     wire single_axis_command_ready;
     wire [7:0] bufferring_command_bits;

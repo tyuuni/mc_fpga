@@ -42,6 +42,7 @@ module Differential_Periodical_Pulse_Issuer(
 
     Periodical_Pulse_Issuer pulse_issuer (
         .i_sys_clock(i_sys_clock),
+        .i_reset(i_reset),
         .i_config_data_ready(i_config_data_ready),
         .i_config_pulse_width(i_config_pulse_width),
         .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
