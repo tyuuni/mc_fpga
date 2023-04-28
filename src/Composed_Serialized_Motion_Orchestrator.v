@@ -44,7 +44,7 @@ module Composed_Serialized_Motion_Orchestrator (
     end
 
     assign o_elapsed_time = time_counter;
-    wire time_counter_euqaling_0 = time_counter == 0;
+    reg time_counter_euqaling_0;
     wire has_no_next_command;
     wire period_counter_equaling_0 = (period_counter[31:16] == 0) && (period_counter[15:0] == 0);
     wire should_prepare_next_motion_commands = is_under_motion && time_counter_euqaling_0 && period_counter_equaling_0;
@@ -118,6 +118,7 @@ module Composed_Serialized_Motion_Orchestrator (
 
     // 解析下一组命令，这里需要注意: 计算的周期必须比读取命令并且解析命令快
     always @(posedge i_sys_clock) begin
+        time_counter_euqaling_0 <= time_counter == 0;
         if (cross_axis_command_decoded) begin
             next_command_no <= decoded_command_no;
             next_motion_time <= decoded_motion_time;
