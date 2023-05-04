@@ -7,28 +7,29 @@ module tb_Periodical_Pulse_Issuer;
 
     reg sys_clock;
 
+    reg i_reset;
     reg i_config_data_ready;
     reg [31:0] i_config_period;
-    reg [15:0] i_config_pulse_width;
+    reg [7:0] i_config_pulse_width;
     reg i_config_positive_direction_voltage_polarity;
     reg i_config_pulse_enabling_voltage_polarity;
 
     reg i_output_enable;
-    reg [15:0] i_pulses_to_emit;
+    reg [7:0] i_pulses_to_emit;
     reg i_is_positive_direction;
 
     wire o_pulse;
     wire o_direction;
+    wire [7:0] o_emitted_pulses;
 
-    wire [15:0] d_pulse_width;
+    wire [7:0] d_pulse_width;
     wire d_positive_direction_voltage_polarity;
     wire d_pulse_enabling_voltage_polarity;
 
     wire d_is_under_emitting;
     wire d_is_emitting_enabling_part;
-    wire [15:0] d_pulses_to_emit;
-    wire [15:0] d_emitted_pulses;
-    wire [15:0] d_pulse_width_counter;
+    wire [7:0] d_pulses_to_emit;
+    wire [7:0] d_pulse_width_counter;
 
     always #(sys_clk_period_ns / 2) sys_clock = ~sys_clock;
 
@@ -42,7 +43,7 @@ module tb_Periodical_Pulse_Issuer;
         $display("\t--output-- pulse: %b, direction: %d",
             o_pulse, o_direction);
         $display("\t--debug-- emitting: %b, part: %b, to emit: %d, emitted: %d, width counter: %d",
-            d_is_under_emitting, d_is_emitting_enabling_part, d_pulses_to_emit, d_emitted_pulses, d_pulse_width_counter);
+            d_is_under_emitting, d_is_emitting_enabling_part, d_pulses_to_emit, o_emitted_pulses, d_pulse_width_counter);
         $display("\t--debug-- pul width: %d, dir polar: %b, pul polar: %b",
             d_pulse_width, d_positive_direction_voltage_polarity, d_pulse_enabling_voltage_polarity);
     endtask
@@ -50,6 +51,7 @@ module tb_Periodical_Pulse_Issuer;
     `TEST_SUITE begin
 
         `TEST_CASE_SETUP begin
+            i_reset = 0;
             sys_clock = 1'b0;
             i_config_positive_direction_voltage_polarity = 1'b1;
             i_config_pulse_enabling_voltage_polarity = 1'b1;
@@ -57,6 +59,10 @@ module tb_Periodical_Pulse_Issuer;
 
         `TEST_CASE("should output pulse correctly") begin
             @(negedge sys_clock);
+            i_reset = 1;
+
+            @(negedge sys_clock);
+            i_reset = 0;
             i_config_data_ready = 1'b1;
             i_config_period = 16;
             i_config_pulse_width = 4;
@@ -145,8 +151,8 @@ module tb_Periodical_Pulse_Issuer;
     endtask
 
     Periodical_Pulse_Issuer test_instance(
+        .i_reset(i_reset),
         .i_config_data_ready(i_config_data_ready),
-        .i_config_period(i_config_period),
         .i_config_pulse_width(i_config_pulse_width),
         .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
         .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
@@ -158,6 +164,7 @@ module tb_Periodical_Pulse_Issuer;
 
         .o_pulse(o_pulse),
         .o_direction(o_direction),
+        .o_emitted_pulses(o_emitted_pulses),
 
         .d_pulse_width(d_pulse_width),
         .d_positive_direction_voltage_polarity(d_positive_direction_voltage_polarity),
@@ -166,7 +173,6 @@ module tb_Periodical_Pulse_Issuer;
         .d_is_under_emitting(d_is_under_emitting),
         .d_is_emitting_enabling_part(d_is_emitting_enabling_part),
         .d_pulses_to_emit(d_pulses_to_emit),
-        .d_emitted_pulses(d_emitted_pulses),
         .d_pulse_width_counter(d_pulse_width_counter)
     );
 

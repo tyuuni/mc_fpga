@@ -5,7 +5,7 @@ module Differential_Periodical_Pulse_Issuer(
     // config related
     input i_config_data_ready,
     input [31:0] i_config_period,
-    input [15:0] i_config_pulse_width,
+    input [7:0] i_config_pulse_width,
     input i_config_positive_direction_voltage_polarity,
     input i_config_pulse_enabling_voltage_polarity,
 
@@ -21,12 +21,14 @@ module Differential_Periodical_Pulse_Issuer(
     output o_pulse,
     output o_direction,
 
-    output [36:0] o_position_bits
+    output [36:0] o_position_bits,
+    output [8:0] o_difference_bits
 );
     reg [36:0] position;
     reg [8:0] diff;
 
     assign o_position_bits = position;
+    assign o_difference_bits = diff;
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin

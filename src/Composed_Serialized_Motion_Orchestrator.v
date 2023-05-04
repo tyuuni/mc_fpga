@@ -3,31 +3,31 @@
 module Composed_Serialized_Motion_Orchestrator (
     input i_sys_clock,
 
-    input i_config_data_ready,
-    input [15:0] i_config_pulse_width,
-    input i_config_positive_direction_voltage_polarity,
-    input i_config_pulse_enabling_voltage_polarity,
-
     input i_cross_axis_bufferring_command_ready,
     input i_single_axis_bufferring_command_ready,
     input [7:0] i_bufferring_command_bits,
 
     input i_start,
+    input i_stop,
     input i_reset,
 
     output [15:0] o_command_no_under_execution,
     output [15:0] o_elapsed_time,
 
-    output [31:0] o_axis1_position,
-    output [31:0] o_axis2_position,
-    output [31:0] o_axis3_position,
+    input [36:0] i_axis1_position_bits,
+    input [36:0] i_axis2_position_bits,
+    input [36:0] i_axis3_position_bits,
 
-    output o_axis1_direction,
-    output o_axis1_pulse,
-    output o_axis2_direction,
-    output o_axis2_pulse,
-    output o_axis3_direction,
-    output o_axis3_pulse
+    output [36:0] o_axis1_next_transformed_position,
+    output [36:0] o_axis2_next_transformed_position,
+    output [36:0] o_axis3_next_transformed_position,
+
+    output o_enable_output,
+    output o_should_switch_to_next,
+
+    output o_diff_calculated,
+    output [8:0] o_diff,
+    output [1:0] o_axis_no_under_diff_calculation
 );
     localparam GREATEST_CALCULATION_PERIOD = 4;
     localparam FIRST_DELAY_TO_PREPARE_COMMANDS = 32'h100;
@@ -157,7 +157,8 @@ module Composed_Serialized_Motion_Orchestrator (
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             is_under_motion <= 1'b0;
-        end else if (i_start) begin
+        end
+        if (i_start) begin
             // 进入准备阶段
             is_under_motion <= 1;
             time_counter <= 0;
@@ -166,7 +167,11 @@ module Composed_Serialized_Motion_Orchestrator (
             current_period <= FIRST_DELAY_TO_PREPARE_COMMANDS;
             current_motion_time <= 1;
             should_stop_next_execution <= has_no_next_command;
-        end else if (is_under_motion) begin
+        end
+        if (i_stop) begin
+            is_under_motion <= 0;
+        end
+        if (is_under_motion) begin
             if (period_counter_plus_one == current_period) begin
                 period_counter <= 0;
                 if (time_counter_plus_one == current_motion_time) begin
@@ -196,10 +201,8 @@ module Composed_Serialized_Motion_Orchestrator (
     reg diff_calculated;
     reg [1:0] axis_no_under_diff_calculation;
 
-    initial begin
-        should_decode_motion_command <= 1'b0;
-        axis_no_under_calculation <= 2'd0;
-    end
+    assign o_diff_calculated = diff_calculated;
+    assign o_axis_no_under_diff_calculation = axis_no_under_diff_calculation;
 
     localparam CACULATE_MOTION = 0;
     localparam CACULATE_VECTOR = 1;
@@ -207,6 +210,9 @@ module Composed_Serialized_Motion_Orchestrator (
     reg calculation_stage;
 
     always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            should_decode_motion_command <= 1'b0;
+        end
         diff_calculated <= transformed_position_calculated;
         if (diff_calculated) begin
             axis_no_under_diff_calculation <= axis_no_under_diff_calculation + 1;
@@ -313,6 +319,10 @@ module Composed_Serialized_Motion_Orchestrator (
     reg [36:0] axis2_next_transformed_position;
     reg [36:0] axis3_next_transformed_position;
 
+    assign o_axis1_next_transformed_position = axis1_next_transformed_position;
+    assign o_axis2_next_transformed_position = axis2_next_transformed_position;
+    assign o_axis3_next_transformed_position = axis3_next_transformed_position;
+
     wire [36:0] calculated_motion_position_bits;
     wire [36:0] calculated_transformed_position;
 
@@ -341,13 +351,9 @@ module Composed_Serialized_Motion_Orchestrator (
         end
     end
 
-    wire [36:0] axis1_position;
-    wire [36:0] axis2_position;
-    wire [36:0] axis3_position;
-
     wire [36:0] pt = time_counter_euqaling_0 ? decoded_a0_polynomial_3rd_degree :
-        is_caclulating_axis_2 ? axis2_position :
-            is_caclulating_axis_3 ? axis3_position: axis1_position;
+        is_caclulating_axis_2 ? i_axis2_position_bits :
+            is_caclulating_axis_3 ? i_axis3_position_bits: i_axis1_position_bits;
 
     wire [19:0] phi_t = time_counter_euqaling_0 ? decoded_phi0_simple_harmonic :
             is_caclulating_axis_2 ? axis2_phi_t :
@@ -390,6 +396,9 @@ module Composed_Serialized_Motion_Orchestrator (
     Serialized_Motion_Calculator calculator_instance (
         .i_sys_clock(i_sys_clock),
         .i_unsigned_t(time_counter),
+
+        .i_is_at_rest(decoded_is_at_rest),
+        .i_resting_position_bits(decoded_resting_position),
 
         .i_is_3rd_degree_polynomial(decoded_is_polynomial_3rd_degree),
         .i_3a3(decoded_a3_polynomial_3rd_degree),
@@ -441,79 +450,16 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_sum({ sum[64], sum[35:0] })
     );
 
-    wire enable_output = is_truely_under_motion && (period_counter_plus_one[31:16] == current_period[31:16] && period_counter_plus_one[15:0] == current_period[15:0]);
-    wire should_switch_to_next = is_truely_under_motion && period_counter_equaling_0;
+    assign o_enable_output = is_truely_under_motion && (period_counter_plus_one[31:16] == current_period[31:16] && period_counter_plus_one[15:0] == current_period[15:0]);
+    assign o_should_switch_to_next = is_truely_under_motion && period_counter_equaling_0;
 
     wire [64:0] diff;
 
-    Differential_Periodical_Pulse_Issuer axis1_pulse_issuer (
-        .i_sys_clock(i_sys_clock),
-        .i_config_data_ready(i_config_data_ready),
-        .i_config_pulse_width(i_config_pulse_width),
-        .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
-        .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
-
-        .i_output_enable(enable_output),
-
-        .i_reset(i_reset),
-        .i_switch_to_next(should_switch_to_next),
-        .i_next_position_bits(axis1_next_transformed_position),
-        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd1),
-        .i_difference_bits({diff[64], diff[7:0]}),
-
-        .o_pulse(o_axis1_pulse),
-        .o_direction(o_axis1_direction),
-
-        .o_position_bits(axis1_position)
-    );
-
-    Differential_Periodical_Pulse_Issuer axis2_pulse_issuer (
-        .i_sys_clock(i_sys_clock),
-        .i_config_data_ready(i_config_data_ready),
-        .i_config_pulse_width(i_config_pulse_width),
-        .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
-        .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
-
-
-        .i_reset(i_reset),
-        .i_switch_to_next(should_switch_to_next),
-        .i_next_position_bits(axis2_next_transformed_position),
-        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd2),
-        .i_difference_bits({diff[64], diff[7:0]}),
-
-        .i_output_enable(enable_output),
-
-        .o_pulse(o_axis2_pulse),
-        .o_direction(o_axis2_direction),
-
-        .o_position_bits(axis2_position)
-    );
-
-    Differential_Periodical_Pulse_Issuer axis3_pulse_issuer (
-        .i_sys_clock(i_sys_clock),
-        .i_config_data_ready(i_config_data_ready),
-        .i_config_pulse_width(i_config_pulse_width),
-        .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
-        .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
-
-
-        .i_reset(i_reset),
-        .i_switch_to_next(should_switch_to_next),
-        .i_next_position_bits(axis3_next_transformed_position),
-        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd3),
-        .i_difference_bits({diff[64], diff[7:0]}),
-
-        .i_output_enable(enable_output),
-
-        .o_pulse(o_axis3_pulse),
-        .o_direction(o_axis3_direction),
-
-        .o_position_bits(axis3_position)
-    );
+    assign o_diff = { diff[64], diff[7:0] };
 
     wire [32:0] axis_next_position = {calculated_transformed_position[36], calculated_transformed_position[35:4] + 1};
-    wire [36:0] axis_position_36bits = axis_no_under_diff_calculation == 2'd2 ? axis2_position :
-            axis_no_under_diff_calculation == 2'd3 ? axis3_position: axis1_position;
+    wire [36:0] axis_position_36bits = axis_no_under_diff_calculation == 2'd2 ? i_axis2_position_bits :
+            axis_no_under_diff_calculation == 2'd3 ? i_axis3_position_bits: i_axis1_position_bits;
     wire [32:0] axis_position = {axis_position_36bits[36], axis_position_36bits[35:4] + 1};
 
     Signed_True_Form_Adder_Substractor_64Bit substractor_instance (

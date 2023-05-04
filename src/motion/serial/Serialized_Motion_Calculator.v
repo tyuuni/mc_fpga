@@ -4,6 +4,9 @@ module Serialized_Motion_Calculator (
     input i_sys_clock,
     input [15:0] i_unsigned_t,
 
+    input i_is_at_rest,
+    input [36:0] i_resting_position_bits,
+
     input i_is_3rd_degree_polynomial,
     input [36:0] i_3a3,
     input [36:0] i_3a3_plus_2a2,
@@ -25,12 +28,12 @@ module Serialized_Motion_Calculator (
     output [64:0] o_addend2,
     input [64:0] i_sum,
 
-    output o_position_ready,
+    output reg o_position_ready,
     output [36:0] o_position_bits
 );
-    localparam INVALID_MOTION_TYPE = 2'd0;
-    localparam POLYNOMIAL_3RD_DEGREE = 2'd1;
-    localparam SIMPLE_HARMONIC = 2'd2;
+    localparam AT_REST = 0;
+    localparam POLYNOMIAL_3RD_DEGREE = 1;
+    localparam SIMPLE_HARMONIC = 2;
 
     reg [1:0] motion_type;
     reg is_under_calculation;
@@ -49,32 +52,34 @@ module Serialized_Motion_Calculator (
     wire harmonic_done;
     wire [36:0] harmonic_result_bits;
 
-    assign o_position_ready = !is_under_calculation ? 0 :
-        motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_done : harmonic_done;
     assign o_position_bits = !is_under_calculation ? 0 :
-        motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_result_bits : harmonic_result_bits ;
+        motion_type == AT_REST ? i_resting_position_bits :
+            motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_result_bits : harmonic_result_bits ;
 
     assign o_addend1 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { polynomial_3rd_degree_addend1[36], 28'd0, polynomial_3rd_degree_addend1 } : harmonic_addend1;
     assign o_addend2 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { polynomial_3rd_degree_addend1[36], 28'd0, polynomial_3rd_degree_addend2 } : harmonic_addend2;
     assign o_multipler = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { 1'b0, 20'd0, polynomial_3rd_degree_multipler } : harmonic_multiplier;
     assign o_multiplicand = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multiplicand : harmonic_multiplicand;
 
-    initial begin
-        is_under_calculation <= 1'b0;
-    end
-
     always @(posedge i_sys_clock) begin
+        if (i_is_at_rest) begin
+            is_under_calculation <= 1'b1;
+            motion_type <= AT_REST;
+            o_position_ready <= 1'b1;
+        end
         if (i_is_3rd_degree_polynomial) begin
             is_under_calculation <= 1'b1;
             motion_type <= POLYNOMIAL_3RD_DEGREE;
-        end else if (i_is_harmonic) begin
+        end
+        if (i_is_harmonic) begin
             is_under_calculation <= 1'b1;
             motion_type <= SIMPLE_HARMONIC;
-        end else begin
-            if (o_position_ready) begin
-                is_under_calculation <= 1'b0;
-                motion_type <= INVALID_MOTION_TYPE;
-            end
+        end
+        if (o_position_ready) begin
+            is_under_calculation <= 1'b0;
+            o_position_ready <= 1'b0;
+        end else if (polynomial_3rd_degree_done || harmonic_done) begin
+            o_position_ready <= 1'b1;
         end
     end
 

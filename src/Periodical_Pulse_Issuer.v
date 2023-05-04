@@ -1,19 +1,16 @@
 
 /**
     模块按时间窗口序列化输出脉冲, 但对脉冲的合理性是无知的, 合法性全由上层保证
-    保留了i_config_period参数, 实际上对此模块没有影响, 上层需保证 i_config_period >= 2 * i_config_pulse_width
+    上层需保证 period >= 2 * i_config_pulse_width * i_pulses_to_emit
     上层需要保证:
-        1. 每个i_config_period的最后一个时钟，pulse时钟处于无效状态
-        2. 数据输入在i_config_period的最后一个时钟
-
-    TODO: 未来可能需要动态的脉冲输出区间来确保更好的控制平滑度
+        1. 每个period的最后一个时钟，pulse处于无效状态
+        2. 数据输入在period的最后一个时钟
 */
 module Periodical_Pulse_Issuer (
     input i_sys_clock,
     input i_reset,
     input i_config_data_ready,
-    input [31:0] i_config_period,
-    input [15:0] i_config_pulse_width,
+    input [7:0] i_config_pulse_width,
     input i_config_positive_direction_voltage_polarity,
     input i_config_pulse_enabling_voltage_polarity,
 
@@ -24,18 +21,18 @@ module Periodical_Pulse_Issuer (
     output o_pulse,
     output reg o_direction,
 
-    output [15:0] d_pulse_width,
+    output [7:0] o_emitted_pulses,
+
+    output [7:0] d_pulse_width,
     output d_positive_direction_voltage_polarity,
     output d_pulse_enabling_voltage_polarity,
-
     output d_is_under_emitting,
     output d_is_emitting_enabling_part,
-    output [15:0] d_pulses_to_emit,
-    output [15:0] d_emitted_pulses,
-    output [15:0] d_pulse_width_counter
+    output [7:0] d_pulses_to_emit,
+    output [7:0] d_pulse_width_counter
 );
     // 配置
-    reg [15:0] pulse_width;
+    reg [7:0] pulse_width;
     reg positive_direction_enabling_voltage_polarity;
     reg pulse_enabling_voltage_polarity;
 
@@ -48,15 +45,16 @@ module Periodical_Pulse_Issuer (
     reg is_emitting_enabling_part;
     reg [7:0] pulses_to_emit;
     reg [7:0] emitted_pulses;
-    reg [15:0] pulse_width_counter;
+    reg [7:0] pulse_width_counter;
+
+    assign o_emitted_pulses = emitted_pulses;
 
     assign d_is_under_emitting = is_under_emitting;
     assign d_is_emitting_enabling_part = is_emitting_enabling_part;
     assign d_pulses_to_emit = pulses_to_emit;
-    assign d_emitted_pulses = emitted_pulses;
     assign d_pulse_width_counter = pulse_width_counter;
 
-    wire [15:0] pulse_width_counter_plus_one = pulse_width_counter + 1;
+    wire [7:0] pulse_width_counter_plus_one = pulse_width_counter + 1;
     wire [7:0] emitted_pulses_plus_one = emitted_pulses + 1;
     
     assign o_pulse = is_under_emitting && emitted_pulses <= pulses_to_emit && is_emitting_enabling_part ? pulse_enabling_voltage_polarity : ~pulse_enabling_voltage_polarity;

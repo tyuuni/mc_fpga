@@ -29,13 +29,13 @@ module Single_Axis_Motion_Command_Decoder (
     localparam SIMPLE_HARMONIC_MOTION_TYPE = 8'd2;
 
     reg is_valid_instruction;
-    reg delayed_is_valid_instruction;
-    wire output_ready = ~is_valid_instruction & delayed_is_valid_instruction;
+    wire output_ready = is_valid_instruction;
     reg [8 * (`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) - 1:0] instruction_bits;
 
     assign o_is_at_rest = output_ready & (instruction_bits[`TYPE_BITS] == AT_REST_MOTION_TYPE);
-    assign o_resting_position[36] = instruction_bits[144];
-    assign o_resting_position[35:0] = instruction_bits[143:108];
+    assign o_resting_position[36] = instruction_bits[147];
+    assign o_resting_position[35:4] = instruction_bits[143:112];
+    assign o_resting_position[3:0] = instruction_bits[15:12];
 
     assign o_is_polynomial_3rd_degree = output_ready & (instruction_bits[`TYPE_BITS] == POLYNOMIAL_3RD_DEGREE_MOTION_TYPE);
 
@@ -73,7 +73,6 @@ module Single_Axis_Motion_Command_Decoder (
 
     always @(posedge i_sys_clock) begin
         is_valid_instruction <= i_instruction_ready;
-        delayed_is_valid_instruction <= is_valid_instruction;
         if (i_instruction_ready) begin
             instruction_bits <= i_instruction_bits;
         end

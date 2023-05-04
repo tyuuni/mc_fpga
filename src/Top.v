@@ -8,8 +8,12 @@ module Top(
     input i_spi_mosi,
     input i_spi_ss,        // active low
 
-    output o_motor_pre_examiner_pulse,
-    output o_motor_pre_examiner_direction,
+    input i_axis1_positive_limit_switch_signal,
+    input i_axis1_negative_limit_switch_signal,
+    input i_axis2_positive_limit_switch_signal,
+    input i_axis2_negative_limit_switch_signal,
+    input i_axis3_positive_limit_switch_signal,
+    input i_axis3_negative_limit_switch_signal,
 
     output o_axis1_direction,
     output o_axis1_pulse,
@@ -74,24 +78,19 @@ module Top(
     );
 
     wire reset;
+    wire version_query;
 
-    wire pre_exam_config;
-    wire [31:0] pre_exam_period;
-    wire [15:0] pre_exam_pulse_width;
-    wire pre_exam_positive_direction_voltage_polarity;
-    wire pre_exam_pulse_enabling_voltage_polarity;
+    wire polarity_config;
+    wire [1:0] polarity_config_axis_no;
+    wire polarity_config_positive_direction_voltage_polarity;
+    wire polarity_config_pulse_enabling_voltage_polarity;
+    wire polarity_config_positive_limit_switch_enabling_polarity;
+    wire polarity_config_negative_limit_switch_enabling_polarity;
+    wire [3:0] polarity_config_deceleration;
+    wire [7:0] polarity_config_pulse_width;
 
-    wire pre_exam_config_acceleration;
-    wire [7:0] pre_exam_acceleration;
-    wire [7:0] pre_exam_deceleration;
-    wire [15:0] pre_exam_max_speed;
-
-    wire pre_exam_config_direction_and_length;
-    wire pre_exam_move_along_positive_direction;
-    wire [31:0] pre_exam_length_at_max_speed;
-
-    wire pre_exam_start;
-    wire pre_exam_stop;
+    wire motion_start;
+    wire motion_stop;
 
     TopLevelCommandDecoder top_level_decoder(
         .i_sys_clock(i_sys_clock),
@@ -99,24 +98,19 @@ module Top(
         .i_instruction_bits(top_level_command_bits),
 
         .o_reset(reset),
+        .o_version_query(version_query),
 
-        .o_pre_exam_config(pre_exam_config),
-        .o_pre_exam_period(pre_exam_period),
-        .o_pre_exam_pulse_width(pre_exam_pulse_width),
-        .o_pre_exam_positive_direction_voltage_polarity(pre_exam_positive_direction_voltage_polarity),
-        .o_pre_exam_pulse_enabling_voltage_polarity(pre_exam_pulse_enabling_voltage_polarity),
+        .o_polarity_config_ready(polarity_config),
+        .o_polarity_config_axis_no(polarity_config_axis_no),
+        .o_polarity_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
+        .o_polarity_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
+        .o_polarity_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
+        .o_polarity_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
+        .o_polarity_config_deceleration(polarity_config_deceleration),
+        .o_polarity_config_pulse_width(polarity_config_pulse_width),
 
-        .o_pre_exam_config_acceleration(pre_exam_config_acceleration),
-        .o_pre_exam_acceleration(pre_exam_acceleration),
-        .o_pre_exam_deceleration(pre_exam_deceleration),
-        .o_pre_exam_max_speed(pre_exam_max_speed),
-
-        .o_pre_exam_config_direction_and_length(pre_exam_config_direction_and_length),
-        .o_pre_exam_move_along_positive_direction(pre_exam_move_along_positive_direction),
-        .o_pre_exam_length_at_max_speed(pre_exam_length_at_max_speed),
-
-        .o_pre_exam_start(pre_exam_start),
-        .o_pre_exam_stop(pre_exam_stop)
+        .o_motion_start(motion_start),
+        .o_motion_stop(motion_stop)
     );
 
     wire cross_axis_command_ready;
@@ -135,31 +129,138 @@ module Top(
     wire [15:0] command_no_under_execution;
     wire [15:0] elapsed_time;
 
+    wire [36:0] axis1_position_bits;
+    wire [36:0] axis2_position_bits;
+    wire [36:0] axis3_position_bits;
+    wire [36:0] axis1_next_transformed_position;
+    wire [36:0] axis2_next_transformed_position;
+    wire [36:0] axis3_next_transformed_position;
+
+    wire diff_calculated;
+    wire [1:0] axis_no_under_diff_calculation;
+    wire [8:0] diff;
+    wire enable_output;
+    wire should_switch_to_next;
+
     Composed_Serialized_Motion_Orchestrator motion_orchestrator (
         .i_sys_clock(i_sys_clock),
-        .i_config_data_ready(pre_exam_config),
-        .i_config_pulse_width(pre_exam_pulse_width),
-        .i_config_positive_direction_voltage_polarity(pre_exam_positive_direction_voltage_polarity),
-        .i_config_pulse_enabling_voltage_polarity(pre_exam_pulse_enabling_voltage_polarity),
 
         .i_cross_axis_bufferring_command_ready(cross_axis_command_ready),
         .i_single_axis_bufferring_command_ready(single_axis_command_ready),
         .i_bufferring_command_bits(bufferring_command_bits),
 
-        .i_start(pre_exam_start),
+        .i_start(motion_start),
+        .i_stop(motion_stop),
         .i_reset(reset),
 
         .o_command_no_under_execution(command_no_under_execution),
         .o_elapsed_time(elapsed_time),
 
-        .o_axis1_direction(o_axis1_direction),
-        .o_axis1_pulse(o_axis1_pulse),
+        .i_axis1_position_bits(axis1_position_bits),
+        .i_axis2_position_bits(axis2_position_bits),
+        .i_axis3_position_bits(axis3_position_bits),
 
-        .o_axis2_direction(o_axis2_direction),
-        .o_axis2_pulse(o_axis2_pulse),
+        .o_axis1_next_transformed_position(axis1_next_transformed_position),
+        .o_axis2_next_transformed_position(axis2_next_transformed_position),
+        .o_axis3_next_transformed_position(axis3_next_transformed_position),
 
-        .o_axis3_direction(o_axis3_direction),
-        .o_axis3_pulse(o_axis3_pulse)
+        .o_enable_output(enable_output),
+        .o_should_switch_to_next(should_switch_to_next),
+
+        .o_diff_calculated(diff_calculated),
+        .o_diff(diff),
+        .o_axis_no_under_diff_calculation(axis_no_under_diff_calculation)
+    );
+
+    Differential_Pulse_Issuer_With_Limit_Switches axis1_pulse_issuer (
+        .i_sys_clock(i_sys_clock),
+
+        .i_reset(reset),
+
+        .i_config_data_ready(polarity_config && polarity_config_axis_no == 0),
+        .i_config_pulse_width(polarity_config_pulse_width),
+        .i_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
+        .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
+
+        .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
+        .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
+        .i_config_decelaration_bits(polarity_config_deceleration),
+
+        .i_positive_limit_switch_signal(i_axis1_positive_limit_switch_signal),
+        .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
+
+
+        .i_switch_to_next(should_switch_to_next),
+        .i_next_position_bits(axis1_next_transformed_position),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd1),
+        .i_difference_bits(diff),
+
+        .i_output_enable(enable_output),
+
+        .o_pulse(o_axis1_pulse),
+        .o_direction(o_axis1_direction),
+
+        .o_position_bits(axis1_position_bits)
+    );
+
+    Differential_Pulse_Issuer_With_Limit_Switches axis2_pulse_issuer (
+        .i_sys_clock(i_sys_clock),
+
+        .i_reset(reset),
+
+        .i_config_data_ready(polarity_config && polarity_config_axis_no == 1),
+        .i_config_pulse_width(polarity_config_pulse_width),
+        .i_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
+        .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
+
+        .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
+        .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
+        .i_config_decelaration_bits(polarity_config_deceleration),
+
+        .i_positive_limit_switch_signal(i_axis2_positive_limit_switch_signal),
+        .i_negative_limit_switch_signal(i_axis2_negative_limit_switch_signal),
+
+        .i_switch_to_next(should_switch_to_next),
+        .i_next_position_bits(axis2_next_transformed_position),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd2),
+        .i_difference_bits(diff),
+
+        .i_output_enable(enable_output),
+
+        .o_pulse(o_axis2_pulse),
+        .o_direction(o_axis2_direction),
+
+        .o_position_bits(axis2_position_bits)
+    );
+
+    Differential_Pulse_Issuer_With_Limit_Switches axis3_pulse_issuer (
+        .i_sys_clock(i_sys_clock),
+
+        .i_reset(reset),
+
+        .i_config_data_ready(polarity_config && polarity_config_axis_no == 2),
+        .i_config_pulse_width(polarity_config_pulse_width),
+        .i_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
+        .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
+
+        .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
+        .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
+        .i_config_decelaration_bits(polarity_config_deceleration),
+
+        .i_positive_limit_switch_signal(i_axis3_positive_limit_switch_signal),
+        .i_negative_limit_switch_signal(i_axis3_negative_limit_switch_signal),
+
+        .i_switch_to_next(should_switch_to_next),
+        .i_next_position_bits(axis3_next_transformed_position),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd3),
+        .i_difference_bits(diff),
+
+        .i_output_enable(enable_output),
+
+        .o_pulse(o_axis3_pulse),
+        .o_direction(o_axis3_direction),
+
+        .o_position_bits(axis3_position_bits)
     );
 
     SPI_Replier spi_replier (
