@@ -7,10 +7,10 @@ module Pipelined_Simple_Harmonic_Calculator (
     input i_reset,
     input i_data_ready,
     input [36:0] i_amplitude_bits,
-    input [19:0] i_omega_bits,
-    input [19:0] i_phi_t_bits,
+    input [17:0] i_omega_bits,
+    input [18:0] i_phi_t_bits,
     input [36:0] i_p0_bits,
-    output [19:0] o_phi_next_bits,
+    output [18:0] o_phi_next_bits,
 
     output reg o_ready,
     output [36:0] o_bits,
@@ -24,11 +24,11 @@ module Pipelined_Simple_Harmonic_Calculator (
     input [64:0] i_sum
 );
     reg is_under_calculation;
-    reg [19:0] alpha;
+    reg [18:0] alpha;
     reg [36:0] result;
 
     wire sin_calculated;
-    wire [36:0] sin_bits;
+    wire [35:0] sin_bits;
 
     assign o_bits = result;
     assign o_phi_next_bits = alpha;
@@ -53,7 +53,7 @@ module Pipelined_Simple_Harmonic_Calculator (
             case (stage)
                 STAGE_PREPAGE_ALPHA: begin
                     should_start_submodule <= 1'b1;
-                    alpha <= i_sum[19:0];
+                    alpha <= i_sum[18:0];
                     stage <= STAGE_CALCULATE_SIN_VALUE;
                 end
                 STAGE_CALCULATE_SIN_VALUE: begin
@@ -83,16 +83,16 @@ module Pipelined_Simple_Harmonic_Calculator (
     wire [36:0] submodule_multiplier;
     wire [36:0] submodule_multiplicand;
 
-    assign o_addend1 = i_data_ready | (stage == STAGE_PREPAGE_ALPHA) ? {44'd0, i_phi_t_bits} :
+    assign o_addend1 = i_data_ready | (stage == STAGE_PREPAGE_ALPHA) ? {46'd0, i_phi_t_bits} :
         stage == STAGE_CALCULATE_SIN_VALUE ? submodule_addend1 :
             {result[36], 28'd0, result[35:0]};
-    assign o_addend2 = i_data_ready | (stage == STAGE_PREPAGE_ALPHA) ? {44'd0, i_omega_bits} :
+    assign o_addend2 = i_data_ready | (stage == STAGE_PREPAGE_ALPHA) ? {47'd0, i_omega_bits} :
         stage == STAGE_CALCULATE_SIN_VALUE ? submodule_addend2 :
             {i_p0_bits[36], 28'd0, i_p0_bits[35:0]};
 
     assign o_multipler = stage != STAGE_CALCULATE_MULTIPLICATION ? submodule_multiplier : i_amplitude_bits;
     // 此处依赖Sin模块保持住输出
-    assign o_multiplicand = stage != STAGE_CALCULATE_MULTIPLICATION ? submodule_multiplicand : sin_bits;
+    assign o_multiplicand = stage != STAGE_CALCULATE_MULTIPLICATION ? submodule_multiplicand : { 1'b0, sin_bits };
 
     Sin sin_instance (
         .i_sys_clock(i_sys_clock),

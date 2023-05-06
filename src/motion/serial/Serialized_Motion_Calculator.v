@@ -15,8 +15,8 @@ module Serialized_Motion_Calculator (
 
     input i_is_harmonic,
     input [36:0] i_amplitude_bits,
-    input [19:0] i_omega_bits,
-    input [19:0] i_phi_t_bits,
+    input [17:0] i_omega_bits,
+    input [18:0] i_phi_t_bits,
     input [36:0] i_p0_bits,
     output [19:0] o_phi_next_bits,
 

@@ -281,8 +281,8 @@ module Composed_Serialized_Motion_Orchestrator (
 
     wire decoded_is_simple_harmonic;
     wire [36:0] decoded_amplitude_simple_harmonic;
-    wire [19:0] decoded_omega_simple_harmonic;
-    wire [19:0] decoded_phi0_simple_harmonic;
+    wire [17:0] decoded_omega_simple_harmonic;
+    wire [18:0] decoded_phi0_simple_harmonic;
     wire [36:0] decoded_p0_simple_harmonic;
 
     Single_Axis_Motion_Command_Decoder single_axis_command_decoder (
@@ -306,11 +306,11 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_p0_simple_harmonic(decoded_p0_simple_harmonic)
     );
 
-    reg [19:0] axis1_phi_t;
-    reg [19:0] axis2_phi_t;
-    reg [19:0] axis3_phi_t;
+    reg [18:0] axis1_phi_t;
+    reg [18:0] axis2_phi_t;
+    reg [18:0] axis3_phi_t;
 
-    wire [19:0] phi_next_bits;
+    wire [18:0] phi_next_bits;
 
     reg [36:0] axis1_next_motion_position;
     reg [36:0] axis2_next_motion_position;
@@ -355,7 +355,7 @@ module Composed_Serialized_Motion_Orchestrator (
         is_caclulating_axis_2 ? i_axis2_position_bits :
             is_caclulating_axis_3 ? i_axis3_position_bits: i_axis1_position_bits;
 
-    wire [19:0] phi_t = time_counter_euqaling_0 ? decoded_phi0_simple_harmonic :
+    wire [18:0] phi_t = time_counter_euqaling_0 ? decoded_phi0_simple_harmonic :
             is_caclulating_axis_2 ? axis2_phi_t :
                 is_caclulating_axis_3 ? axis3_phi_t: axis1_phi_t;
 

@@ -20,8 +20,8 @@ module Single_Axis_Motion_Command_Decoder (
 
     output o_is_simple_harmonic,
     output [36:0] o_amplitude_simple_harmonic,
-    output [19:0] o_omega_simple_harmonic,
-    output [19:0] o_phi0_simple_harmonic,
+    output [17:0] o_omega_simple_harmonic,
+    output [18:0] o_phi0_simple_harmonic,
     output [36:0] o_p0_simple_harmonic
 );
     localparam AT_REST_MOTION_TYPE = 8'd0;
@@ -60,8 +60,8 @@ module Single_Axis_Motion_Command_Decoder (
     assign o_p0_simple_harmonic[36] = instruction_bits[144];
 
     assign o_amplitude_simple_harmonic[35:4] = instruction_bits[143:112];
-    assign o_omega_simple_harmonic[19:0] = instruction_bits[99:80];
-    assign o_phi0_simple_harmonic[19:0] = instruction_bits[67:48];
+    assign o_omega_simple_harmonic = instruction_bits[97:80];
+    assign o_phi0_simple_harmonic = instruction_bits[66:48];
     assign o_p0_simple_harmonic[35:4] = instruction_bits[47:16];
 
     assign o_amplitude_simple_harmonic[3:0] = instruction_bits[3:0];
