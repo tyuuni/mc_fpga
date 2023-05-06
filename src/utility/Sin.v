@@ -102,7 +102,7 @@ module Sin(
         .Address(!is_under_calculation ? i_alpha_bits[17:9] : half_pi_minus_alpha[17:9]),
         .OutClock(i_sys_clock),
         .OutClockEn(1'b1),
-        .Reset(i_reset),
+        .Reset(1'b0),
         .Q(sin_of_higher_bits)
     );
 
@@ -110,14 +110,14 @@ module Sin(
         .Address(i_alpha_bits[8:0]),
         .OutClock(i_sys_clock),
         .OutClockEn(1'b1),
-        .Reset(i_reset),
+        .Reset(1'b0),
         .Q(cosin_of_lower_bits));
 
     Sine_Table_Next_9Bits lower_bits_sin_table (
         .Address(i_alpha_bits[8:0]),
         .OutClock(i_sys_clock),
         .OutClockEn(1'b1),
-        .Reset(i_reset),
+        .Reset(1'b0),
         .Q(sin_of_lower_bits)
     );
 

@@ -36,6 +36,7 @@ module Composed_Serialized_Motion_Orchestrator (
     wire [8 * (`CROSS_AXIS_COMMAND_SIZE_IN_BYTES) - 1:0] cross_axis_command_bits;
 
     reg is_under_motion;
+    reg is_truely_under_motion;
     reg [15:0] time_counter;
     reg [31:0] period_counter;
 
@@ -46,8 +47,8 @@ module Composed_Serialized_Motion_Orchestrator (
     assign o_elapsed_time = time_counter;
     reg time_counter_euqaling_0;
     wire has_no_next_command;
-    wire period_counter_equaling_0 = (period_counter[31:16] == 0) && (period_counter[15:0] == 0);
-    wire should_prepare_next_motion_commands = is_under_motion && time_counter_euqaling_0 && period_counter_equaling_0;
+    reg period_counter_equaling_0;
+    reg should_prepare_next_motion_commands;
 
     Composed_Cross_Axis_Command_Buffer cross_axis_command_buffer (
         .i_sys_clock(i_sys_clock),
@@ -118,7 +119,6 @@ module Composed_Serialized_Motion_Orchestrator (
 
     // 解析下一组命令，这里需要注意: 计算的周期必须比读取命令并且解析命令快
     always @(posedge i_sys_clock) begin
-        time_counter_euqaling_0 <= time_counter == 0;
         if (cross_axis_command_decoded) begin
             next_command_no <= decoded_command_no;
             next_motion_time <= decoded_motion_time;
@@ -145,53 +145,76 @@ module Composed_Serialized_Motion_Orchestrator (
     reg [15:0] current_motion_time;
     reg [31:0] current_period;
 
-    initial begin
-        current_command_no <= 16'd0;
-    end
-
     reg [`AXIS_NUMBER * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] current_single_axis_commands;
 
     // 比has_no_next_command延迟一个执行周期
     reg should_stop_next_execution;
+
+    reg enable_output;
+    reg should_switch_to_next;
+
+    assign o_enable_output = enable_output;
+    assign o_should_switch_to_next = should_switch_to_next;
+
+
     // 对于切换到下一条命令不需要流水线实现，只要在周期内完成计算即可
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             is_under_motion <= 1'b0;
+            time_counter_euqaling_0 <= 0;
         end
         if (i_start) begin
             // 进入准备阶段
             is_under_motion <= 1;
-            time_counter <= 0;
+            is_truely_under_motion <= 0;
             period_counter <= 0;
+            time_counter <= 0;
             current_command_no <= 0;
             current_period <= FIRST_DELAY_TO_PREPARE_COMMANDS;
             current_motion_time <= 1;
             should_stop_next_execution <= has_no_next_command;
+            should_prepare_next_motion_commands <= ~has_no_next_command;
         end
         if (i_stop) begin
             is_under_motion <= 0;
         end
         if (is_under_motion) begin
-            if (period_counter_plus_one == current_period) begin
+            if (period_counter_plus_one[31:16] == current_period[31:16]
+                && period_counter_plus_one[15:0] == current_period[15:0]) begin
+                enable_output <= is_truely_under_motion;
                 period_counter <= 0;
+                period_counter_equaling_0 <= 1;
                 if (time_counter_plus_one == current_motion_time) begin
                     should_stop_next_execution <= has_no_next_command;
+                    should_prepare_next_motion_commands <= ~has_no_next_command;
                     is_under_motion <= ~should_stop_next_execution;
+                    is_truely_under_motion <= ~should_stop_next_execution;
                     time_counter <= 0;
+                    time_counter_euqaling_0 <= 1;
                     current_command_no <= next_command_no;
                     current_motion_time <= next_motion_time;
                     current_period <= next_period;
                     current_single_axis_commands <= next_single_axis_commands;
                 end else begin
                     time_counter <= time_counter_plus_one;
+                    time_counter_euqaling_0 <= 0;
                 end
             end else begin
                 period_counter <= period_counter_plus_one;
             end
         end
+        if (should_prepare_next_motion_commands) begin
+            should_prepare_next_motion_commands <= 0;
+        end
+        if (period_counter_equaling_0) begin
+            period_counter_equaling_0 <= 0;
+        end
+        if (enable_output) begin
+            enable_output <= 0;
+        end
+        should_switch_to_next <= enable_output;
     end
 
-    wire is_truely_under_motion = is_under_motion && current_command_no != 0;
     reg should_decode_motion_command;
     reg should_start_transform;
     reg [1:0] axis_no_under_calculation;
@@ -217,43 +240,41 @@ module Composed_Serialized_Motion_Orchestrator (
         if (diff_calculated) begin
             axis_no_under_diff_calculation <= axis_no_under_diff_calculation + 1;
         end
-        if (is_truely_under_motion) begin
-            if (period_counter_equaling_0) begin
-                calculation_stage <= CACULATE_MOTION;
-                axis_no_under_calculation <= 2'd1;
-                should_decode_motion_command <= 1'b1;
-                should_start_transform <= 1'b0;
-            end else if (calculation_stage == CACULATE_MOTION) begin
-                if (axis_no_under_calculation != 0) begin
-                    if (motion_position_calculated) begin
-                        if (axis_no_under_calculation == `AXIS_NUMBER) begin
-                            should_decode_motion_command <= 1'b0;
-                            // next stage
-                            axis_no_under_calculation <= 2'd1;
-                            axis_no_under_diff_calculation <= 2'd1;
-                            calculation_stage <= CACULATE_VECTOR;
-                            should_start_transform <= 1'b1;
-                        end else begin
-                            axis_no_under_calculation <= axis_no_under_calculation + 1;
-                            should_decode_motion_command <= 1'b1;
-                        end
-                    end else begin
+        if (period_counter_equaling_0) begin
+            calculation_stage <= CACULATE_MOTION;
+            axis_no_under_calculation <= 2'd1;
+            should_decode_motion_command <= is_truely_under_motion;
+            should_start_transform <= 1'b0;
+        end else if (calculation_stage == CACULATE_MOTION) begin
+            if (axis_no_under_calculation != 0) begin
+                if (motion_position_calculated) begin
+                    if (axis_no_under_calculation == `AXIS_NUMBER) begin
                         should_decode_motion_command <= 1'b0;
-                    end
-                end
-            end else begin
-                if (axis_no_under_calculation != 0) begin
-                    if (transformed_position_calculated) begin
-                        if (axis_no_under_calculation == `AXIS_NUMBER) begin
-                            axis_no_under_calculation <= 2'd0;
-                            should_start_transform <= 1'b0;
-                        end else begin
-                            axis_no_under_calculation <= axis_no_under_calculation + 1;
-                            should_start_transform <= 1'b1;
-                        end
+                        // next stage
+                        axis_no_under_calculation <= 2'd1;
+                        axis_no_under_diff_calculation <= 2'd1;
+                        calculation_stage <= CACULATE_VECTOR;
+                        should_start_transform <= 1'b1;
                     end else begin
-                        should_start_transform <= 1'b0;
+                        axis_no_under_calculation <= axis_no_under_calculation + 1;
+                        should_decode_motion_command <= 1'b1;
                     end
+                end else begin
+                    should_decode_motion_command <= 1'b0;
+                end
+            end
+        end else begin
+            if (axis_no_under_calculation != 0) begin
+                if (transformed_position_calculated) begin
+                    if (axis_no_under_calculation == `AXIS_NUMBER) begin
+                        axis_no_under_calculation <= 2'd0;
+                        should_start_transform <= 1'b0;
+                    end else begin
+                        axis_no_under_calculation <= axis_no_under_calculation + 1;
+                        should_start_transform <= 1'b1;
+                    end
+                end else begin
+                    should_start_transform <= 1'b0;
                 end
             end
         end
@@ -449,9 +470,6 @@ module Composed_Serialized_Motion_Orchestrator (
         .o_addend2({ vector_addend2[64], vector_addend2[35:0] }),
         .i_sum({ sum[64], sum[35:0] })
     );
-
-    assign o_enable_output = is_truely_under_motion && (period_counter_plus_one[31:16] == current_period[31:16] && period_counter_plus_one[15:0] == current_period[15:0]);
-    assign o_should_switch_to_next = is_truely_under_motion && period_counter_equaling_0;
 
     wire [64:0] diff;
 
