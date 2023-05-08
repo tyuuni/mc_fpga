@@ -23,91 +23,139 @@ module Pipelined_Simple_Harmonic_Calculator (
     output [64:0] o_addend2,
     input [64:0] i_sum
 );
-    reg is_under_calculation;
+
     reg [18:0] alpha;
-    reg [36:0] result;
-
-    wire sin_calculated;
-    wire [35:0] sin_bits;
-
-    assign o_bits = result;
     assign o_phi_next_bits = alpha;
 
-    reg [1:0] stage;
-    reg should_start_submodule;
     localparam STAGE_PREPAGE_ALPHA = 0;
     localparam STAGE_CALCULATE_SIN_VALUE = 1;
     localparam STAGE_CALCULATE_MULTIPLICATION = 2;
     localparam STAGE_CALCULATE_SUM = 3;
 
+    reg is_under_calculation;
+    reg [1:0] outer_stage;
+
+    localparam STAGE_AWAITING_ROM_RESULT = 0;
+    localparam STAGE_SIN_PREPARE_BITS = 1;
+    localparam STAGE_SIN_19_9_X_COS_8_0 = 2;
+    localparam STAGE_SIN_19_9_PLUS_HALF_PI_X_SIN_8_0 = 3;
+
+    reg is_calculating_sin;
+    reg [1:0] inner_stage;
+
+    reg [64:0] addend1;
+    reg [64:0] addend2;
+    reg [36:0] multiplier;
+    reg [36:0] multiplicand;
+
+    assign o_bits = addend1[64:28];
+    assign o_addend1 = addend1;
+    assign o_addend2 = addend2;
+    assign o_multipler = multiplier;
+    assign o_multiplicand = multiplicand;
+
+    wire [17:9] half_pi_minus_alpha = ~alpha[17:9] + 1;
+
+    wire is_sin_of_higher_bits_1 = alpha[17:9] == 0;
+    wire is_cosin_of_lower_bits_1 = alpha[8:0] == 0;
+
+    wire [35:0] sin_of_higher_bits;
+    wire [35:0] cosin_of_lower_bits;
+    wire [35:0] sin_of_lower_bits;
+
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             is_under_calculation <= 0;
-            stage <= STAGE_PREPAGE_ALPHA;
+            is_calculating_sin <= 0;
+            outer_stage <= STAGE_PREPAGE_ALPHA;
             o_ready <= 0;
         end
         if (i_data_ready) begin
             is_under_calculation <= 1'b1;
-            stage <= STAGE_PREPAGE_ALPHA;
+            outer_stage <= STAGE_PREPAGE_ALPHA;
+            addend1 <= {1'b0, 45'd0, i_phi_t_bits};
+            addend2 <= {1'b0, 46'd0, i_omega_bits};
         end else if (is_under_calculation) begin
-            case (stage)
-                STAGE_PREPAGE_ALPHA: begin
-                    should_start_submodule <= 1'b1;
-                    alpha <= i_sum[18:0];
-                    stage <= STAGE_CALCULATE_SIN_VALUE;
-                end
-                STAGE_CALCULATE_SIN_VALUE: begin
-                    should_start_submodule <= 1'b0;
-                    if (sin_calculated) begin
-                        stage <= STAGE_CALCULATE_MULTIPLICATION;
+            if (is_calculating_sin) begin
+                inner_stage <= inner_stage + 1;
+                case (inner_stage)
+                    STAGE_SIN_PREPARE_BITS: begin
+                        multiplier <= { 1'b0, sin_of_higher_bits };
+                        multiplicand <= { 1'b0, cosin_of_lower_bits };
                     end
-                end
-                STAGE_CALCULATE_MULTIPLICATION: begin
-                    result <= { i_product[72], i_product[70:35] };
-                    stage <= STAGE_CALCULATE_SUM;
-                end
-                STAGE_CALCULATE_SUM: begin
-                    result <= { i_sum[64], i_sum[35:0] };
-                    o_ready <= 1'b1;
-                    is_under_calculation <= 1'b0;
-                end
-            endcase
+                    STAGE_SIN_19_9_X_COS_8_0: begin
+                        addend1 <= {
+                            1'b0,
+                            is_cosin_of_lower_bits_1 ? { multiplier[35:0], 28'd0 }: i_product[71:8]
+                            };
+                        multiplier <= {1'b0, sin_of_higher_bits};
+                        multiplicand <= {1'b0, sin_of_lower_bits};
+                    end
+                    STAGE_SIN_19_9_PLUS_HALF_PI_X_SIN_8_0: begin
+                        addend2 <= {
+                            1'b0,
+                            is_sin_of_higher_bits_1 ? { sin_of_lower_bits, 28'd0 } : i_product[71:8]
+                            };
+                        is_calculating_sin <= 1'b0;
+                    end
+                endcase
+            end else begin
+                case (outer_stage)
+                    STAGE_PREPAGE_ALPHA: begin
+                        alpha <= i_sum[18:0];
+                        if (i_sum[18]) begin
+                            multiplier <= { 1'b0, 1'b1, 35'd0 };
+                            outer_stage <= STAGE_CALCULATE_MULTIPLICATION;
+                            multiplicand <= i_amplitude_bits;
+                        end else begin
+                            outer_stage <= STAGE_CALCULATE_SIN_VALUE;
+                            is_calculating_sin <= 1'b1;
+                            inner_stage <= STAGE_AWAITING_ROM_RESULT;
+                        end
+                    end
+                    STAGE_CALCULATE_SIN_VALUE: begin
+                        outer_stage <= STAGE_CALCULATE_MULTIPLICATION;
+                        multiplier <= { 1'b0, 1'b0, i_sum[63:29] };
+                        multiplicand <= i_amplitude_bits;
+                    end
+                    STAGE_CALCULATE_MULTIPLICATION: begin
+                        addend1 <= { i_product[72], i_product[70:35], 28'd0 };
+                        addend2 <= { i_p0_bits, 28'd0 };
+                        outer_stage <= STAGE_CALCULATE_SUM;
+                    end
+                    STAGE_CALCULATE_SUM: begin
+                        addend1 <= i_sum;
+                        o_ready <= 1'b1;
+                        is_under_calculation <= 1'b0;
+                    end
+                endcase
+            end
         end
         if (o_ready) begin
             o_ready <= 1'b0;
         end
     end
 
-    wire [64:0] submodule_addend1;
-    wire [64:0] submodule_addend2;
-    wire [36:0] submodule_multiplier;
-    wire [36:0] submodule_multiplicand;
+    Sine_Table_9Bits table1 (
+        .Address(!is_calculating_sin || inner_stage == STAGE_AWAITING_ROM_RESULT ? alpha[17:9] : half_pi_minus_alpha[17:9]),
+        .OutClock(i_sys_clock),
+        .OutClockEn(1'b1),
+        .Reset(i_reset),
+        .Q(sin_of_higher_bits)
+    );
 
-    assign o_addend1 = i_data_ready | (stage == STAGE_PREPAGE_ALPHA) ? {46'd0, i_phi_t_bits} :
-        stage == STAGE_CALCULATE_SIN_VALUE ? submodule_addend1 :
-            {result[36], 28'd0, result[35:0]};
-    assign o_addend2 = i_data_ready | (stage == STAGE_PREPAGE_ALPHA) ? {47'd0, i_omega_bits} :
-        stage == STAGE_CALCULATE_SIN_VALUE ? submodule_addend2 :
-            {i_p0_bits[36], 28'd0, i_p0_bits[35:0]};
+    Cosine_Table_Next_9Bits lower_bits_cos_table (
+        .Address(alpha[8:0]),
+        .OutClock(i_sys_clock),
+        .OutClockEn(1'b1),
+        .Reset(i_reset),
+        .Q(cosin_of_lower_bits));
 
-    assign o_multipler = stage != STAGE_CALCULATE_MULTIPLICATION ? submodule_multiplier : i_amplitude_bits;
-    // 此处依赖Sin模块保持住输出
-    assign o_multiplicand = stage != STAGE_CALCULATE_MULTIPLICATION ? submodule_multiplicand : { 1'b0, sin_bits };
-
-    Sin sin_instance (
-        .i_sys_clock(i_sys_clock),
-        .i_reset(i_reset),
-        .i_alpha_ready(should_start_submodule),
-        .i_alpha_bits(alpha),
-        .o_ready(sin_calculated),
-        .o_bits(sin_bits),
-
-        .o_multiplier(submodule_multiplier),
-        .o_multiplicand(submodule_multiplicand),
-        .i_product(i_product),
-
-        .o_addend1(submodule_addend1),
-        .o_addend2(submodule_addend2),
-        .i_sum(i_sum)
+    Sine_Table_Next_9Bits lower_bits_sin_table (
+        .Address(alpha[8:0]),
+        .OutClock(i_sys_clock),
+        .OutClockEn(1'b1),
+        .Reset(i_reset),
+        .Q(sin_of_lower_bits)
     );
 endmodule
