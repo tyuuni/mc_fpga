@@ -11,6 +11,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
     input i_config_negative_limit_switch_enabling_polarity,
     input [3:0] i_config_decelaration_bits,
 
+    input i_is_under_motion,
     // position related
     input i_reset,
     input i_switch_to_next,
@@ -49,7 +50,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
             positive_limit_switch_enabling_polarity <= i_config_positive_limit_switch_enabling_polarity;
             negative_limit_switch_enabling_polarity <= i_config_negative_limit_switch_enabling_polarity;
         end
-        if (!is_triggered) begin
+        if (!is_triggered && i_is_under_motion) begin
             if (positive_trigger || negative_trigger) begin
                 is_triggered <= 1'b1;
                 is_positive_triggered <= positive_trigger;

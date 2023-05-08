@@ -11,8 +11,9 @@ module Composed_Serialized_Motion_Orchestrator (
     input i_stop,
     input i_reset,
 
-    output [15:0] o_command_no_under_execution,
-    output [15:0] o_elapsed_time,
+    output o_is_under_motion,
+    output [7:0] o_command_no_under_execution,
+    output [19:0] o_elapsed_time,
 
     input [36:0] i_axis1_position_bits,
     input [36:0] i_axis2_position_bits,
@@ -37,14 +38,16 @@ module Composed_Serialized_Motion_Orchestrator (
 
     reg is_under_motion;
     reg is_truely_under_motion;
-    reg [15:0] time_counter;
+    reg [19:0] time_counter;
     reg [31:0] period_counter;
 
     initial begin
         is_under_motion <= 1'b0;
     end
 
+    assign o_is_under_motion = is_truely_under_motion;
     assign o_elapsed_time = time_counter;
+
     reg time_counter_euqaling_0;
     wire has_no_next_command;
     reg period_counter_equaling_0;
@@ -93,8 +96,8 @@ module Composed_Serialized_Motion_Orchestrator (
     );
 
     wire cross_axis_command_decoded;
-    wire [15:0] decoded_command_no;
-    wire [15:0] decoded_motion_time;
+    wire [7:0] decoded_command_no;
+    wire [19:0] decoded_motion_time;
     wire [31:0] decoded_period;
 
     Cross_Axis_Motion_Command_Decoder cross_axis_command_decoder (
@@ -110,8 +113,8 @@ module Composed_Serialized_Motion_Orchestrator (
     );
 
 
-    reg [15:0] next_command_no;
-    reg [15:0] next_motion_time;
+    reg [7:0] next_command_no;
+    reg [19:0] next_motion_time;
     reg [31:0] next_period;
 
     reg [1:0] buffered_axis_no;
@@ -139,11 +142,13 @@ module Composed_Serialized_Motion_Orchestrator (
     end
 
     wire [31:0] period_counter_plus_one = period_counter + 1;
-    wire [15:0] time_counter_plus_one = time_counter + 1;
+    wire [19:0] time_counter_plus_one = time_counter + 1;
 
-    reg [15:0] current_command_no;
-    reg [15:0] current_motion_time;
+    reg [7:0] current_command_no;
+    reg [19:0] current_motion_time;
     reg [31:0] current_period;
+
+    assign o_command_no_under_execution = current_command_no;
 
     reg [`AXIS_NUMBER * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] current_single_axis_commands;
 
@@ -161,6 +166,8 @@ module Composed_Serialized_Motion_Orchestrator (
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             is_under_motion <= 1'b0;
+            is_truely_under_motion <= 1'b0;
+            period_counter <= 0;
             time_counter_euqaling_0 <= 0;
         end
         if (i_start) begin
@@ -184,7 +191,8 @@ module Composed_Serialized_Motion_Orchestrator (
                 enable_output <= is_truely_under_motion;
                 period_counter <= 0;
                 period_counter_equaling_0 <= 1;
-                if (time_counter_plus_one == current_motion_time) begin
+                if (time_counter_plus_one[19:10] == current_motion_time[19:10]
+                    && time_counter_plus_one[9:0] == current_motion_time[9:0]) begin
                     should_stop_next_execution <= has_no_next_command;
                     should_prepare_next_motion_commands <= ~has_no_next_command;
                     is_under_motion <= ~should_stop_next_execution;

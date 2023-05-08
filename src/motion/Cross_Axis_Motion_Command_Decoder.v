@@ -5,8 +5,8 @@ module Cross_Axis_Motion_Command_Decoder (
     input [79:0] i_instruction_bits,
 
     output o_ready,
-    output [15:0] o_command_no,
-    output [15:0] o_motion_time,
+    output [7:0] o_command_no,
+    output [19:0] o_motion_time,
     output [31:0] o_period,
     output [15:0] o_start_offset
 );
@@ -15,8 +15,8 @@ module Cross_Axis_Motion_Command_Decoder (
     reg [79:0] instruction_bits;
 
     assign o_ready = ~is_valid_instruction & delayed_is_valid_instruction;
-    assign o_command_no = instruction_bits[79:64];
-    assign o_motion_time = instruction_bits[63:48];
+    assign o_command_no = instruction_bits[79:72];
+    assign o_motion_time = instruction_bits[67:48];
     assign o_period = instruction_bits[47:16];
     assign o_start_offset = instruction_bits[15:0];
 

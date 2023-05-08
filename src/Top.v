@@ -126,8 +126,9 @@ module Top(
         .o_command_bits(bufferring_command_bits)
     );
 
-    wire [15:0] command_no_under_execution;
-    wire [15:0] elapsed_time;
+    wire is_under_motion;
+    wire [7:0] command_no_under_execution;
+    wire [19:0] elapsed_time;
 
     wire [36:0] axis1_position_bits;
     wire [36:0] axis2_position_bits;
@@ -153,6 +154,7 @@ module Top(
         .i_stop(motion_stop),
         .i_reset(reset),
 
+        .o_is_under_motion(is_under_motion),
         .o_command_no_under_execution(command_no_under_execution),
         .o_elapsed_time(elapsed_time),
 
@@ -190,6 +192,7 @@ module Top(
         .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
 
 
+        .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_bits(axis1_next_transformed_position),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd1),
@@ -220,6 +223,7 @@ module Top(
         .i_positive_limit_switch_signal(i_axis2_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis2_negative_limit_switch_signal),
 
+        .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_bits(axis2_next_transformed_position),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd2),
@@ -250,6 +254,7 @@ module Top(
         .i_positive_limit_switch_signal(i_axis3_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis3_negative_limit_switch_signal),
 
+        .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_bits(axis3_next_transformed_position),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd3),

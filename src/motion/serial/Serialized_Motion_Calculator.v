@@ -2,7 +2,7 @@
 // 组装 + 信号选择。非流水线实现
 module Serialized_Motion_Calculator (
     input i_sys_clock,
-    input [15:0] i_unsigned_t,
+    input [19:0] i_unsigned_t,
 
     input i_is_at_rest,
     input [36:0] i_resting_position_bits,
@@ -38,9 +38,9 @@ module Serialized_Motion_Calculator (
     reg [1:0] motion_type;
     reg is_under_calculation;
 
-    wire [36:0] polynomial_3rd_degree_addend1;
-    wire [36:0] polynomial_3rd_degree_addend2;
-    wire [15:0] polynomial_3rd_degree_multipler;
+    wire [64:0] polynomial_3rd_degree_addend1;
+    wire [64:0] polynomial_3rd_degree_addend2;
+    wire [36:0] polynomial_3rd_degree_multipler;
     wire [36:0] polynomial_3rd_degree_multiplicand;
     wire polynomial_3rd_degree_done;
     wire [36:0] polynomial_3rd_degree_result_bits;
@@ -56,9 +56,9 @@ module Serialized_Motion_Calculator (
         motion_type == AT_REST ? i_resting_position_bits :
             motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_result_bits : harmonic_result_bits ;
 
-    assign o_addend1 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { polynomial_3rd_degree_addend1[36], 28'd0, polynomial_3rd_degree_addend1 } : harmonic_addend1;
-    assign o_addend2 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { polynomial_3rd_degree_addend1[36], 28'd0, polynomial_3rd_degree_addend2 } : harmonic_addend2;
-    assign o_multipler = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? { 1'b0, 20'd0, polynomial_3rd_degree_multipler } : harmonic_multiplier;
+    assign o_addend1 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_addend1 : harmonic_addend1;
+    assign o_addend2 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_addend2 : harmonic_addend2;
+    assign o_multipler = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multipler : harmonic_multiplier;
     assign o_multiplicand = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multiplicand : harmonic_multiplicand;
 
     always @(posedge i_sys_clock) begin
@@ -96,11 +96,11 @@ module Serialized_Motion_Calculator (
 
         .o_multipler(polynomial_3rd_degree_multipler),
         .o_multiplicand(polynomial_3rd_degree_multiplicand),
-        .i_product({i_product[72], i_product[35:0]}),
+        .i_product(i_product),
 
         .o_addend1(polynomial_3rd_degree_addend1),
         .o_addend2(polynomial_3rd_degree_addend2),
-        .i_sum({i_sum[64], i_sum[35:0]})
+        .i_sum(i_sum)
     );
 
     Pipelined_Simple_Harmonic_Calculator harmonic_instance (
