@@ -1,4 +1,6 @@
 
+`define COMMAND_BITS 63:56
+
 // 需要保证输出的信号横跨一个完整时钟周期
 module TopLevelCommandDecoder (
     input i_sys_clock,
@@ -22,6 +24,9 @@ module TopLevelCommandDecoder (
     output o_motion_start,
     output o_motion_stop,
 
+    output o_motion_state_query,
+    output [1:0] o_motion_state_query_axis_no,
+
     output d_is_valid,
     output [63:0] d_instruction_bits
 );
@@ -35,6 +40,8 @@ module TopLevelCommandDecoder (
     localparam MOTION_START = 8'h02;
     localparam MOTION_STOP = 8'h03;
 
+    localparam MOTION_STATE_QUERY = 8'h10;
+
     reg instruction_ready;
     wire is_valid_instruction = instruction_ready;
     reg [63:0] instruction_bits;
@@ -43,14 +50,14 @@ module TopLevelCommandDecoder (
     assign d_instruction_bits = instruction_bits;
 
     assign o_reset = is_valid_instruction
-        && (instruction_bits[63:56] == SPECIAL_COMMAND)
+        && (instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND)
         && (instruction_bits[55:48] == SPECIAL_RESET);
 
     assign o_version_query = is_valid_instruction
-        && (instruction_bits[63:56] == SPECIAL_COMMAND)
+        && (instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND)
         && (instruction_bits[55:48] == SPECIAL_VERSION_QUERY);
 
-    assign o_polarity_config_ready = is_valid_instruction && (instruction_bits[63:56] == POLARITY_CONFIG);
+    assign o_polarity_config_ready = is_valid_instruction && (instruction_bits[`COMMAND_BITS] == POLARITY_CONFIG);
     assign o_polarity_config_axis_no = instruction_bits[49:48];
     assign o_polarity_config_positive_direction_voltage_polarity = instruction_bits[47];
     assign o_polarity_config_pulse_enabling_voltage_polarity = instruction_bits[46];
@@ -59,8 +66,11 @@ module TopLevelCommandDecoder (
     assign o_polarity_config_deceleration = instruction_bits[43:40];
     assign o_polarity_config_pulse_width = instruction_bits[39:32];
 
-    assign o_motion_start = is_valid_instruction && (instruction_bits[63:56] == MOTION_START);
-    assign o_motion_stop = is_valid_instruction & (instruction_bits[63:56] == MOTION_STOP);
+    assign o_motion_start = is_valid_instruction && (instruction_bits[`COMMAND_BITS] == MOTION_START);
+    assign o_motion_stop = is_valid_instruction & (instruction_bits[`COMMAND_BITS] == MOTION_STOP);
+
+    assign o_motion_state_query = is_valid_instruction && (instruction_bits[`COMMAND_BITS] == MOTION_STATE_QUERY);
+    assign o_motion_state_query_axis_no = instruction_bits[49:48];
 
     always @(posedge i_sys_clock) begin
         instruction_ready <= i_instruction_ready;

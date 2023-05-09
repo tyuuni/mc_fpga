@@ -15,13 +15,13 @@ module Composed_Serialized_Motion_Orchestrator (
     output [7:0] o_command_no_under_execution,
     output [19:0] o_elapsed_time,
 
-    input [36:0] i_axis1_position_bits,
-    input [36:0] i_axis2_position_bits,
-    input [36:0] i_axis3_position_bits,
+    input [32:0] i_axis1_rounded_position_bits,
+    input [32:0] i_axis2_rounded_position_bits,
+    input [32:0] i_axis3_rounded_position_bits,
 
-    output [36:0] o_axis1_next_transformed_position,
-    output [36:0] o_axis2_next_transformed_position,
-    output [36:0] o_axis3_next_transformed_position,
+    output [32:0] o_axis1_next_rounded_position_bits,
+    output [32:0] o_axis2_next_rounded_position_bits,
+    output [32:0] o_axis3_next_rounded_position_bits,
 
     output o_enable_output,
     output o_should_switch_to_next,
@@ -229,38 +229,53 @@ module Composed_Serialized_Motion_Orchestrator (
 
     wire motion_position_calculated;
     wire transformed_position_calculated;
+
+    reg is_adder_adding;
     reg diff_calculated;
-    reg [1:0] axis_no_under_diff_calculation;
 
     assign o_diff_calculated = diff_calculated;
-    assign o_axis_no_under_diff_calculation = axis_no_under_diff_calculation;
+    assign o_axis_no_under_diff_calculation = axis_no_under_calculation;
+
+    wire is_not_caclulating_any_axis = axis_no_under_calculation == 0;
+    wire is_caclulating_axis_1 = axis_no_under_calculation == 1;
+    wire is_caclulating_axis_2 = axis_no_under_calculation == 2;
+    wire is_caclulating_axis_3 = axis_no_under_calculation == 3;
+    wire is_all_axis_calculation_done = axis_no_under_calculation == `AXIS_NUMBER;
+
+    reg [32:0] axis1_next_rounded_position_bits;
+    reg [32:0] axis2_next_rounded_position_bits;
+    reg [32:0] axis3_next_rounded_position_bits;
+
+    assign o_axis1_next_rounded_position_bits = axis1_next_rounded_position_bits;
+    assign o_axis2_next_rounded_position_bits = axis2_next_rounded_position_bits;
+    assign o_axis3_next_rounded_position_bits = axis3_next_rounded_position_bits;
+
+    reg [32:0] diff_axis_next_position_36bits;
+    reg [32:0] diff_axis_position;
 
     localparam CACULATE_MOTION = 0;
     localparam CACULATE_VECTOR = 1;
+    localparam CACULATE_DIFF = 2;
 
-    reg calculation_stage;
+    reg [1:0] calculation_stage;
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             should_decode_motion_command <= 1'b0;
         end
-        diff_calculated <= transformed_position_calculated;
-        if (diff_calculated) begin
-            axis_no_under_diff_calculation <= axis_no_under_diff_calculation + 1;
-        end
         if (period_counter_equaling_0) begin
+            is_adder_adding <= 1'b1;
             calculation_stage <= CACULATE_MOTION;
             axis_no_under_calculation <= 2'd1;
             should_decode_motion_command <= is_truely_under_motion;
             should_start_transform <= 1'b0;
         end else if (calculation_stage == CACULATE_MOTION) begin
-            if (axis_no_under_calculation != 0) begin
+            if (!is_not_caclulating_any_axis) begin
                 if (motion_position_calculated) begin
-                    if (axis_no_under_calculation == `AXIS_NUMBER) begin
+                    if (is_all_axis_calculation_done) begin
                         should_decode_motion_command <= 1'b0;
                         // next stage
                         axis_no_under_calculation <= 2'd1;
-                        axis_no_under_diff_calculation <= 2'd1;
                         calculation_stage <= CACULATE_VECTOR;
                         should_start_transform <= 1'b1;
                     end else begin
@@ -271,12 +286,17 @@ module Composed_Serialized_Motion_Orchestrator (
                     should_decode_motion_command <= 1'b0;
                 end
             end
-        end else begin
-            if (axis_no_under_calculation != 0) begin
+        end else if (calculation_stage == CACULATE_VECTOR) begin
+            if (!is_not_caclulating_any_axis) begin
                 if (transformed_position_calculated) begin
-                    if (axis_no_under_calculation == `AXIS_NUMBER) begin
-                        axis_no_under_calculation <= 2'd0;
+                    if (is_all_axis_calculation_done) begin
+                        axis_no_under_calculation <= 2'd1;
                         should_start_transform <= 1'b0;
+                        calculation_stage <= CACULATE_DIFF;
+                        diff_calculated <= 1'b0;
+                        is_adder_adding <= 1'b0;
+                        diff_axis_position <= i_axis1_rounded_position_bits;
+                        diff_axis_next_position_36bits <= axis1_next_rounded_position_bits;
                     end else begin
                         axis_no_under_calculation <= axis_no_under_calculation + 1;
                         should_start_transform <= 1'b1;
@@ -285,12 +305,26 @@ module Composed_Serialized_Motion_Orchestrator (
                     should_start_transform <= 1'b0;
                 end
             end
+        end else if (calculation_stage == CACULATE_DIFF) begin
+            if (!is_not_caclulating_any_axis) begin
+                diff_calculated <= ~diff_calculated;
+                if (diff_calculated) begin
+                    if (is_all_axis_calculation_done) begin
+                        axis_no_under_calculation <= 2'd0;
+                    end else begin
+                        if (is_caclulating_axis_1) begin
+                            diff_axis_position <= i_axis2_rounded_position_bits;
+                            diff_axis_next_position_36bits <= axis2_next_rounded_position_bits;
+                        end else if (is_caclulating_axis_2) begin
+                            diff_axis_position <= i_axis3_rounded_position_bits;
+                            diff_axis_next_position_36bits <= axis3_next_rounded_position_bits;
+                        end
+                        axis_no_under_calculation <= axis_no_under_calculation + 1;
+                    end
+                end
+            end
         end
     end
-
-    wire is_caclulating_axis_1 = axis_no_under_calculation == 2'd1;
-    wire is_caclulating_axis_2 = axis_no_under_calculation == 2'd2;
-    wire is_caclulating_axis_3 = axis_no_under_calculation == 2'd3;
 
     wire [`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] motion_command_bits =
                                                             is_caclulating_axis_2 ?
@@ -341,6 +375,9 @@ module Composed_Serialized_Motion_Orchestrator (
 
     wire [18:0] phi_next_bits;
 
+    reg [36:0] axis1_previous_position;
+    reg [36:0] axis2_previous_position;
+    reg [36:0] axis3_previous_position;
     reg [36:0] axis1_next_motion_position;
     reg [36:0] axis2_next_motion_position;
     reg [36:0] axis3_next_motion_position;
@@ -348,12 +385,10 @@ module Composed_Serialized_Motion_Orchestrator (
     reg [36:0] axis2_next_transformed_position;
     reg [36:0] axis3_next_transformed_position;
 
-    assign o_axis1_next_transformed_position = axis1_next_transformed_position;
-    assign o_axis2_next_transformed_position = axis2_next_transformed_position;
-    assign o_axis3_next_transformed_position = axis3_next_transformed_position;
-
     wire [36:0] calculated_motion_position_bits;
-    wire [36:0] calculated_transformed_position;
+    wire [36:0] calculated_transformed_position_bits;
+
+    wire [32:0] rounded_calculated_transformed_position_bits;
 
 
     always @(posedge i_sys_clock) begin
@@ -370,19 +405,27 @@ module Composed_Serialized_Motion_Orchestrator (
             end
         end
         if (transformed_position_calculated) begin
-            if (axis_no_under_calculation == 2'd1) begin
-                axis1_next_transformed_position <= calculated_transformed_position;
-            end else if (axis_no_under_calculation == 2'd2) begin
-                axis2_next_transformed_position <= calculated_transformed_position;
-            end else if (axis_no_under_calculation == 2'd3) begin
-                axis3_next_transformed_position <= calculated_transformed_position;
+            if (is_caclulating_axis_1) begin
+                axis1_next_transformed_position <= calculated_transformed_position_bits;
+                axis1_next_rounded_position_bits <= rounded_calculated_transformed_position_bits;
+            end else if (is_caclulating_axis_2) begin
+                axis2_next_transformed_position <= calculated_transformed_position_bits;
+                axis2_next_rounded_position_bits <= rounded_calculated_transformed_position_bits;
+            end else if (is_caclulating_axis_3) begin
+                axis3_next_transformed_position <= calculated_transformed_position_bits;
+                axis3_next_rounded_position_bits <= rounded_calculated_transformed_position_bits;
             end
+        end
+        if (should_switch_to_next) begin
+            axis1_previous_position <= axis1_next_transformed_position;
+            axis2_previous_position <= axis2_next_transformed_position;
+            axis3_previous_position <= axis3_next_transformed_position;
         end
     end
 
     wire [36:0] pt = time_counter_euqaling_0 ? decoded_a0_polynomial_3rd_degree :
-        is_caclulating_axis_2 ? i_axis2_position_bits :
-            is_caclulating_axis_3 ? i_axis3_position_bits: i_axis1_position_bits;
+        is_caclulating_axis_2 ? axis2_previous_position :
+            is_caclulating_axis_3 ? axis3_previous_position: axis1_previous_position;
 
     wire [18:0] phi_t = time_counter_euqaling_0 ? decoded_phi0_simple_harmonic :
             is_caclulating_axis_2 ? axis2_phi_t :
@@ -395,12 +438,16 @@ module Composed_Serialized_Motion_Orchestrator (
     wire [64:0] motion_addend1;
     wire [64:0] motion_addend2;
 
-    wire [64:0] addend1 = calculation_stage == CACULATE_MOTION ? motion_addend1 : vector_addend1;
-    wire [64:0] addend2 = calculation_stage == CACULATE_MOTION ? motion_addend2 : vector_addend2;
+    wire [64:0] addend1 = calculation_stage == CACULATE_DIFF ? { diff_axis_next_position_36bits[32], 32'd0, diff_axis_next_position_36bits[31:0] }:
+        calculation_stage == CACULATE_MOTION ? motion_addend1 : vector_addend1;
+    wire [64:0] addend2 = calculation_stage == CACULATE_DIFF ? { diff_axis_position[32], 32'd0, diff_axis_position[31:0] } :
+        calculation_stage == CACULATE_MOTION ? motion_addend2 : vector_addend2;
     wire [64:0] sum;
 
+    assign o_diff = { sum[64], sum[7:0] };
+
     Signed_True_Form_Adder_Substractor_64Bit adder_instance (
-        .i_is_adding(1'b1),
+        .i_is_adding(is_adder_adding),
         .i_a(addend1),
         .i_b(addend2),
         .o_result(sum)
@@ -468,7 +515,8 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_y_bits(axis2_next_motion_position),
         .i_z_bits(axis3_next_motion_position),
         .o_result_ready(transformed_position_calculated),
-        .o_result_bits(calculated_transformed_position),
+        .o_result_bits(calculated_transformed_position_bits),
+        .o_result_32bits(rounded_calculated_transformed_position_bits),
 
         .o_multiplier(vector_multiplier),
         .o_multiplicand(vector_multiplicand),
@@ -479,21 +527,6 @@ module Composed_Serialized_Motion_Orchestrator (
         .i_sum({ sum[64], sum[35:0] })
     );
 
-    wire [64:0] diff;
-
-    assign o_diff = { diff[64], diff[7:0] };
-
-    wire [32:0] axis_next_position = {calculated_transformed_position[36], calculated_transformed_position[35:4] + 1};
-    wire [36:0] axis_position_36bits = axis_no_under_diff_calculation == 2'd2 ? i_axis2_position_bits :
-            axis_no_under_diff_calculation == 2'd3 ? i_axis3_position_bits: i_axis1_position_bits;
-    wire [32:0] axis_position = {axis_position_36bits[36], axis_position_36bits[35:4] + 1};
-
-    Signed_True_Form_Adder_Substractor_64Bit substractor_instance (
-        .i_is_adding(1'b0),
-        .i_a({axis_next_position[32], 32'd0, axis_next_position[31:0]}),
-        .i_b({axis_position[32], 32'd0, axis_position[31:0]}),
-        .o_result(diff)
-    );
 endmodule
 
 module Composed_Cross_Axis_Command_Buffer (

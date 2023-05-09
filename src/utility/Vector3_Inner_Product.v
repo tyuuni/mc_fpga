@@ -17,6 +17,7 @@ module Vector3_Inner_Product (
     input [36:0] i_z_bits,
     output reg o_result_ready,
     output [36:0] o_result_bits,
+    output [32:0] o_result_32bits,
 
     output [36:0] o_multiplier,
     output [36:0] o_multiplicand,
@@ -37,6 +38,7 @@ module Vector3_Inner_Product (
     reg [36:0] addend2;
 
     assign o_result_bits = addend1;
+    assign o_result_32bits = { addend1[36], addend1[35:4] + 1 };
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin

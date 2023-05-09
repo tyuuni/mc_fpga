@@ -30,22 +30,19 @@ module SPI_Replier (
             sent_byte_count <= 4'd1;
             reply_data_bits <= `SPI_INIT_MAGIC_NUMBER;
         end
-        // 当处于向spi传输数据的时候忽略新的数据
-        if (is_under_tx_transmission) begin
+        if (i_reply_data_ready) begin
+            is_under_tx_transmission <= 1'b1;
+            sent_byte_count <= 4'd1;
+            reply_data_bits <= i_reply_data_bits;
+        end else if (is_under_tx_transmission) begin
             if (i_spi_tx_acknowledged) begin
-                reply_data_bits <= {reply_data_bits[55:0], 8'b00};
+                reply_data_bits <= { reply_data_bits[55:0], 8'b00 };
                 if (sent_byte_count[3]) begin
                     sent_byte_count <= 4'd0;
                     is_under_tx_transmission <= 1'b0;
                 end else begin
                     sent_byte_count <= sent_byte_count + 1;
                 end
-            end
-        end else begin
-            if (i_reply_data_ready) begin
-                is_under_tx_transmission <= 1'b1;
-                sent_byte_count <= 4'd1;
-                reply_data_bits <= i_reply_data_bits;
             end
         end
     end

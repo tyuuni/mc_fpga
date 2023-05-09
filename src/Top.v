@@ -92,6 +92,9 @@ module Top(
     wire motion_start;
     wire motion_stop;
 
+    wire motion_state_query;
+    wire [1:0] motion_state_query_axis_no;
+
     TopLevelCommandDecoder top_level_decoder(
         .i_sys_clock(i_sys_clock),
         .i_instruction_ready(top_level_command_ready),
@@ -110,7 +113,10 @@ module Top(
         .o_polarity_config_pulse_width(polarity_config_pulse_width),
 
         .o_motion_start(motion_start),
-        .o_motion_stop(motion_stop)
+        .o_motion_stop(motion_stop),
+
+        .o_motion_state_query(motion_state_query),
+        .o_motion_state_query_axis_no(motion_state_query_axis_no)
     );
 
     wire cross_axis_command_ready;
@@ -130,12 +136,12 @@ module Top(
     wire [7:0] command_no_under_execution;
     wire [19:0] elapsed_time;
 
-    wire [36:0] axis1_position_bits;
-    wire [36:0] axis2_position_bits;
-    wire [36:0] axis3_position_bits;
-    wire [36:0] axis1_next_transformed_position;
-    wire [36:0] axis2_next_transformed_position;
-    wire [36:0] axis3_next_transformed_position;
+    wire [32:0] axis1_position_bits;
+    wire [32:0] axis2_position_bits;
+    wire [32:0] axis3_position_bits;
+    wire [32:0] axis1_next_position_bits;
+    wire [32:0] axis2_next_position_bits;
+    wire [32:0] axis3_next_position_bits;
 
     wire diff_calculated;
     wire [1:0] axis_no_under_diff_calculation;
@@ -158,13 +164,13 @@ module Top(
         .o_command_no_under_execution(command_no_under_execution),
         .o_elapsed_time(elapsed_time),
 
-        .i_axis1_position_bits(axis1_position_bits),
-        .i_axis2_position_bits(axis2_position_bits),
-        .i_axis3_position_bits(axis3_position_bits),
+        .i_axis1_rounded_position_bits(axis1_position_bits),
+        .i_axis2_rounded_position_bits(axis2_position_bits),
+        .i_axis3_rounded_position_bits(axis3_position_bits),
 
-        .o_axis1_next_transformed_position(axis1_next_transformed_position),
-        .o_axis2_next_transformed_position(axis2_next_transformed_position),
-        .o_axis3_next_transformed_position(axis3_next_transformed_position),
+        .o_axis1_next_rounded_position_bits(axis1_next_position_bits),
+        .o_axis2_next_rounded_position_bits(axis2_next_position_bits),
+        .o_axis3_next_rounded_position_bits(axis3_next_position_bits),
 
         .o_enable_output(enable_output),
         .o_should_switch_to_next(should_switch_to_next),
@@ -173,6 +179,17 @@ module Top(
         .o_diff(diff),
         .o_axis_no_under_diff_calculation(axis_no_under_diff_calculation)
     );
+
+    wire axis1_limit_triggerd;
+    wire axis1_positive_limit_triggered;
+    wire [15:0] axis1_position_overflow;
+    wire axis2_limit_triggerd;
+    wire axis2_positive_limit_triggered;
+    wire [15:0] axis2_position_overflow;
+    wire axis3_limit_triggerd;
+    wire axis3_positive_limit_triggered;
+    wire [15:0] axis3_position_overflow;
+
 
     Differential_Pulse_Issuer_With_Limit_Switches axis1_pulse_issuer (
         .i_sys_clock(i_sys_clock),
@@ -194,7 +211,7 @@ module Top(
 
         .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
-        .i_next_position_bits(axis1_next_transformed_position),
+        .i_next_position_bits(axis1_next_position_bits),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd1),
         .i_difference_bits(diff),
 
@@ -203,7 +220,11 @@ module Top(
         .o_pulse(o_axis1_pulse),
         .o_direction(o_axis1_direction),
 
-        .o_position_bits(axis1_position_bits)
+        .o_position_bits(axis1_position_bits),
+
+        .o_is_triggered(axis1_limit_triggerd),
+        .o_is_positive_triggered(axis1_positive_limit_triggered),
+        .o_position_overflow(axis1_position_overflow)
     );
 
     Differential_Pulse_Issuer_With_Limit_Switches axis2_pulse_issuer (
@@ -225,7 +246,7 @@ module Top(
 
         .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
-        .i_next_position_bits(axis2_next_transformed_position),
+        .i_next_position_bits(axis2_next_position_bits),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd2),
         .i_difference_bits(diff),
 
@@ -234,7 +255,11 @@ module Top(
         .o_pulse(o_axis2_pulse),
         .o_direction(o_axis2_direction),
 
-        .o_position_bits(axis2_position_bits)
+        .o_position_bits(axis2_position_bits),
+
+        .o_is_triggered(axis2_limit_triggerd),
+        .o_is_positive_triggered(axis2_positive_limit_triggered),
+        .o_position_overflow(axis2_position_overflow)
     );
 
     Differential_Pulse_Issuer_With_Limit_Switches axis3_pulse_issuer (
@@ -256,7 +281,7 @@ module Top(
 
         .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
-        .i_next_position_bits(axis3_next_transformed_position),
+        .i_next_position_bits(axis3_next_position_bits),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd3),
         .i_difference_bits(diff),
 
@@ -265,15 +290,50 @@ module Top(
         .o_pulse(o_axis3_pulse),
         .o_direction(o_axis3_direction),
 
-        .o_position_bits(axis3_position_bits)
+        .o_position_bits(axis3_position_bits),
+
+        .o_is_triggered(axis3_limit_triggerd),
+        .o_is_positive_triggered(axis3_positive_limit_triggered),
+        .o_position_overflow(axis3_position_overflow)
     );
+
+    reg reply_data_ready;
+    reg [63:0] reply_data_bits;
+
+    always @(posedge i_sys_clock) begin
+        reply_data_ready <= version_query || motion_state_query;
+        if (version_query) begin
+            reply_data_bits <= `CONFIGUREWARE_VERSION;
+        end else if (motion_state_query) begin
+            case (motion_state_query_axis_no)
+                0: begin
+                    reply_data_bits <= { command_no_under_execution, 3'd0, is_under_motion, elapsed_time, 32'd0 };
+                end
+                1: begin
+                    reply_data_bits <= { axis1_position_bits[31:0],
+                    axis1_limit_triggerd, axis1_positive_limit_triggered, 5'd0, axis1_position_bits[32], 8'd0,
+                        axis1_position_overflow };
+                end
+                2: begin
+                    reply_data_bits <= { axis2_position_bits[31:0],
+                        axis2_limit_triggerd, axis2_positive_limit_triggered, 5'd0, axis2_position_bits[32], 8'd0,
+                        axis2_position_overflow };
+                end
+                3: begin
+                    reply_data_bits <= { axis3_position_bits[31:0],
+                        axis3_limit_triggerd, axis3_positive_limit_triggered, 5'd0, axis3_position_bits[32], 8'd0,
+                        axis3_position_overflow };
+                end
+            endcase
+        end
+    end
 
     SPI_Replier spi_replier (
         .i_sys_clock(i_sys_clock),
         .i_reset(reset),
         .i_spi_tx_acknowledged(spi_tx_ack),
-        .i_reply_data_ready(top_level_command_ready),
-        .i_reply_data_bits(top_level_command_bits),
+        .i_reply_data_ready(reply_data_ready),
+        .i_reply_data_bits(reply_data_bits),
         .o_spi_tx_ready(spi_tx_ready),
         .o_spi_tx_bits(spi_tx_bits),
         .o_spi_tx_next_bit(spi_tx_next_bit)

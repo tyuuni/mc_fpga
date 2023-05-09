@@ -12,7 +12,7 @@ module Differential_Periodical_Pulse_Issuer(
     // position related
     input i_reset,
     input i_switch_to_next,
-    input [36:0] i_next_position_bits,
+    input [32:0] i_next_position_bits,
     input i_diff_ready,
     input [8:0] i_difference_bits,
 
@@ -21,10 +21,10 @@ module Differential_Periodical_Pulse_Issuer(
     output o_pulse,
     output o_direction,
 
-    output [36:0] o_position_bits,
+    output [32:0] o_position_bits,
     output [8:0] o_difference_bits
 );
-    reg [36:0] position;
+    reg [32:0] position;
     reg [8:0] diff;
 
     assign o_position_bits = position;
