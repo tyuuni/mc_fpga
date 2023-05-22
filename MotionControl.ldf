@@ -84,9 +84,6 @@
         <Source name="src/Composed_Serialized_Motion_Orchestrator.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Differential_Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/Differential_Pulse_Issuer_With_Limit_Switches.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>

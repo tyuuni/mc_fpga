@@ -17,8 +17,6 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
     input i_is_under_motion,
     // position related
     input i_reset,
-    input i_switch_to_next,
-    input [32:0] i_next_position_bits,
     input i_diff_ready,
     input [8:0] i_difference_bits,
     input i_output_enable,
@@ -34,7 +32,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
 
     output reg o_is_triggered,
     output reg o_is_positive_triggered,
-    output [15:0] o_position_overflow
+    output [7:0] o_speed_when_triggered
 );
     reg [4:0] debouncing_positive_trigger;
     reg [4:0] debouncing_negative_trigger;
@@ -51,10 +49,10 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
 
     reg delayed_diff_ready;
     reg [8:0] diff_override;
+    reg [7:0] diff_when_triggered;
     reg [3:0] deceleration;
-    reg [15:0] position_overflow;
 
-    assign o_position_overflow = position_overflow;
+    assign o_speed_when_triggered = diff_when_triggered;
 
     initial begin
         is_enabled <= 0;
@@ -76,7 +74,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
     always @(posedge i_sys_clock) begin
         if (i_reset || i_clear_limit_switch_trigger_status) begin
             o_is_triggered <= 1'b0;
-            position_overflow <= 0;
+            diff_when_triggered <= 0;
             is_enabled <= 0;
         end
         if (i_trigger_config_ready) begin
@@ -95,37 +93,29 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
                 diff_override <= i_difference_bits;
             end
         end
-        if (i_switch_to_next && o_is_triggered) begin
-            position_overflow <= position_overflow + diff_override[7:0];
-        end
         if (is_enabled && !o_is_triggered && i_is_under_motion) begin
             if (positive_triggered || negative_triggered) begin
                 o_is_triggered <= 1'b1;
                 o_is_positive_triggered <= positive_triggered;
+                diff_when_triggered <= diff_override[7:0];
             end
         end
     end
 
-    Differential_Periodical_Pulse_Issuer differential_pulse_issuer_instance (
+    Periodical_Pulse_Issuer pulse_issuer (
         .i_sys_clock(i_sys_clock),
+        .i_reset(i_reset),
         .i_config_data_ready(i_config_data_ready),
         .i_config_pulse_width(i_config_pulse_width),
         .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
         .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
 
         .i_output_enable(i_output_enable),
-
-        .i_reset(i_reset),
-        .i_switch_to_next(i_switch_to_next && !o_is_triggered),
-        .i_next_position_bits(i_next_position_bits),
-        .i_diff_ready(delayed_diff_ready),
-        .i_difference_bits(diff_override),
+        .i_pulses_to_emit(diff_override[7:0]),
+        .i_is_positive_direction(~diff_override[8]),
 
         .o_pulse(o_pulse),
-        .o_direction(o_direction),
-
-        .o_position_bits(o_position_bits),
-        .o_difference_bits()
+        .o_direction(o_direction)
     );
 
 endmodule
