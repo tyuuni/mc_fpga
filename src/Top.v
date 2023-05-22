@@ -219,7 +219,7 @@ module Top(
 
         .o_is_triggered(axis1_limit_triggerd),
         .o_is_positive_triggered(axis1_positive_limit_triggered),
-        .o_speed_when_triggered(axis1_position_overflow)
+        .o_speed_when_triggered(axis1_speed_when_triggered)
     );
 
     Differential_Pulse_Issuer_With_Limit_Switches axis2_pulse_issuer (
@@ -253,7 +253,7 @@ module Top(
 
         .o_is_triggered(axis2_limit_triggerd),
         .o_is_positive_triggered(axis2_positive_limit_triggered),
-        .o_speed_when_triggered(axis2_position_overflow)
+        .o_speed_when_triggered(axis2_speed_when_triggered)
     );
 
     Differential_Pulse_Issuer_With_Limit_Switches axis3_pulse_issuer (
@@ -287,7 +287,7 @@ module Top(
 
         .o_is_triggered(axis3_limit_triggerd),
         .o_is_positive_triggered(axis3_positive_limit_triggered),
-        .o_speed_when_triggered(axis3_position_overflow)
+        .o_speed_when_triggered(axis3_speed_when_triggered)
     );
 
     reg reply_data_ready;
