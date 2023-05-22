@@ -89,6 +89,9 @@ module Top(
     wire [3:0] polarity_config_deceleration;
     wire [7:0] polarity_config_pulse_width;
 
+    wire trigger_config_ready;
+    wire trigger_config_enable_triggers;
+
     wire motion_start;
     wire motion_stop;
 
@@ -111,6 +114,9 @@ module Top(
         .o_polarity_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .o_polarity_config_deceleration(polarity_config_deceleration),
         .o_polarity_config_pulse_width(polarity_config_pulse_width),
+
+        .o_trigger_config_ready(trigger_config_ready),
+        .o_trigger_config_enable_triggers(trigger_config_enable_triggers),
 
         .o_motion_start(motion_start),
         .o_motion_stop(motion_stop),
@@ -201,6 +207,9 @@ module Top(
         .i_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
         .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
 
+        .i_trigger_config_ready(trigger_config_ready),
+        .i_trigger_config_enable_triggers(trigger_config_enable_triggers),
+
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_config_decelaration_bits(polarity_config_deceleration),
@@ -208,11 +217,10 @@ module Top(
         .i_positive_limit_switch_signal(i_axis1_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
 
-
         .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_bits(axis1_next_position_bits),
-        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd1),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 0),
         .i_difference_bits(diff),
 
         .i_output_enable(enable_output),
@@ -237,6 +245,9 @@ module Top(
         .i_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
         .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
 
+        .i_trigger_config_ready(trigger_config_ready),
+        .i_trigger_config_enable_triggers(trigger_config_enable_triggers),
+
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_config_decelaration_bits(polarity_config_deceleration),
@@ -247,7 +258,7 @@ module Top(
         .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_bits(axis2_next_position_bits),
-        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd2),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 1),
         .i_difference_bits(diff),
 
         .i_output_enable(enable_output),
@@ -272,6 +283,9 @@ module Top(
         .i_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
         .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
 
+        .i_trigger_config_ready(trigger_config_ready),
+        .i_trigger_config_enable_triggers(trigger_config_enable_triggers),
+
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_config_decelaration_bits(polarity_config_deceleration),
@@ -282,7 +296,7 @@ module Top(
         .i_is_under_motion(is_under_motion),
         .i_switch_to_next(should_switch_to_next),
         .i_next_position_bits(axis3_next_position_bits),
-        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2'd3),
+        .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2),
         .i_difference_bits(diff),
 
         .i_output_enable(enable_output),
@@ -307,7 +321,8 @@ module Top(
         end else if (motion_state_query) begin
             case (motion_state_query_axis_no)
                 0: begin
-                    reply_data_bits <= { command_no_under_execution, 3'd0, is_under_motion, elapsed_time, 32'd0 };
+                    reply_data_bits <= { command_no_under_execution, 3'd0, is_under_motion, elapsed_time,
+                    5'd0, axis1_limit_triggerd, axis2_limit_triggerd, axis3_limit_triggerd, 24'd0 };
                 end
                 1: begin
                     reply_data_bits <= { axis1_position_bits[31:0],

@@ -39,7 +39,7 @@ module Composed_Serialized_Motion_Orchestrator (
     reg is_under_motion;
     reg is_truely_under_motion;
     reg [19:0] time_counter;
-    reg [31:0] period_counter;
+    reg [15:0] period_counter;
 
     initial begin
         is_under_motion <= 1'b0;
@@ -98,7 +98,7 @@ module Composed_Serialized_Motion_Orchestrator (
     wire cross_axis_command_decoded;
     wire [7:0] decoded_command_no;
     wire [19:0] decoded_motion_time;
-    wire [31:0] decoded_period;
+    wire [15:0] decoded_period;
 
     Cross_Axis_Motion_Command_Decoder cross_axis_command_decoder (
         .i_sys_clock(i_sys_clock),
@@ -115,7 +115,7 @@ module Composed_Serialized_Motion_Orchestrator (
 
     reg [7:0] next_command_no;
     reg [19:0] next_motion_time;
-    reg [31:0] next_period;
+    reg [15:0] next_period;
 
     reg [1:0] buffered_axis_no;
     reg [`AXIS_NUMBER * `SINGLE_AXIS_COMMAND_SIZE_IN_BYTES * 8 - 1:0] next_single_axis_commands;
@@ -141,12 +141,12 @@ module Composed_Serialized_Motion_Orchestrator (
         end
     end
 
-    wire [31:0] period_counter_plus_one = period_counter + 1;
+    wire [15:0] period_counter_plus_one = period_counter + 1;
     wire [19:0] time_counter_plus_one = time_counter + 1;
 
     reg [7:0] current_command_no;
     reg [19:0] current_motion_time;
-    reg [31:0] current_period;
+    reg [15:0] current_period;
 
     assign o_command_no_under_execution = current_command_no;
 
@@ -167,7 +167,6 @@ module Composed_Serialized_Motion_Orchestrator (
         if (i_reset) begin
             is_under_motion <= 1'b0;
             is_truely_under_motion <= 1'b0;
-            period_counter <= 0;
             time_counter_euqaling_0 <= 0;
         end
         if (i_start) begin
@@ -186,13 +185,11 @@ module Composed_Serialized_Motion_Orchestrator (
             is_under_motion <= 0;
         end
         if (is_under_motion) begin
-            if (period_counter_plus_one[31:16] == current_period[31:16]
-                && period_counter_plus_one[15:0] == current_period[15:0]) begin
+            if (period_counter_plus_one == current_period) begin
                 enable_output <= is_truely_under_motion;
                 period_counter <= 0;
                 period_counter_equaling_0 <= 1;
-                if (time_counter_plus_one[19:10] == current_motion_time[19:10]
-                    && time_counter_plus_one[9:0] == current_motion_time[9:0]) begin
+                if (time_counter_plus_one == current_motion_time) begin
                     should_stop_next_execution <= has_no_next_command;
                     should_prepare_next_motion_commands <= ~has_no_next_command;
                     is_under_motion <= ~should_stop_next_execution;
@@ -226,6 +223,7 @@ module Composed_Serialized_Motion_Orchestrator (
     reg should_decode_motion_command;
     reg should_start_transform;
     reg [1:0] axis_no_under_calculation;
+    wire [1:0] next_axis_no_to_calculate = axis_no_under_calculation + 1;
 
     wire motion_position_calculated;
     wire transformed_position_calculated;
@@ -236,10 +234,9 @@ module Composed_Serialized_Motion_Orchestrator (
     assign o_diff_calculated = diff_calculated;
     assign o_axis_no_under_diff_calculation = axis_no_under_calculation;
 
-    wire is_not_caclulating_any_axis = axis_no_under_calculation == 0;
-    wire is_caclulating_axis_1 = axis_no_under_calculation == 1;
-    wire is_caclulating_axis_2 = axis_no_under_calculation == 2;
-    wire is_caclulating_axis_3 = axis_no_under_calculation == 3;
+    wire is_caclulating_axis_1 = axis_no_under_calculation == 0;
+    wire is_caclulating_axis_2 = axis_no_under_calculation == 1;
+    wire is_caclulating_axis_3 = axis_no_under_calculation == 2;
     wire is_all_axis_calculation_done = axis_no_under_calculation == `AXIS_NUMBER;
 
     reg [32:0] axis1_next_rounded_position_bits;
@@ -263,64 +260,57 @@ module Composed_Serialized_Motion_Orchestrator (
         if (i_reset) begin
             should_decode_motion_command <= 1'b0;
         end
+        if (should_decode_motion_command) begin
+            should_decode_motion_command <= 0;
+        end
+        if (should_start_transform) begin
+            should_start_transform <= 0;
+        end
         if (period_counter_equaling_0) begin
             is_adder_adding <= 1'b1;
             calculation_stage <= CACULATE_MOTION;
-            axis_no_under_calculation <= 2'd1;
+            axis_no_under_calculation <= 2'd0;
             should_decode_motion_command <= is_truely_under_motion;
             should_start_transform <= 1'b0;
         end else if (calculation_stage == CACULATE_MOTION) begin
-            if (!is_not_caclulating_any_axis) begin
+            if (is_all_axis_calculation_done) begin
+                // next stage
+                axis_no_under_calculation <= 2'd0;
+                calculation_stage <= CACULATE_VECTOR;
+                should_start_transform <= 1'b1;
+            end else begin
                 if (motion_position_calculated) begin
-                    if (is_all_axis_calculation_done) begin
-                        should_decode_motion_command <= 1'b0;
-                        // next stage
-                        axis_no_under_calculation <= 2'd1;
-                        calculation_stage <= CACULATE_VECTOR;
-                        should_start_transform <= 1'b1;
-                    end else begin
-                        axis_no_under_calculation <= axis_no_under_calculation + 1;
-                        should_decode_motion_command <= 1'b1;
-                    end
-                end else begin
-                    should_decode_motion_command <= 1'b0;
+                    axis_no_under_calculation <= next_axis_no_to_calculate;
+                    should_decode_motion_command <= !is_caclulating_axis_3;
                 end
             end
         end else if (calculation_stage == CACULATE_VECTOR) begin
-            if (!is_not_caclulating_any_axis) begin
+            if (is_all_axis_calculation_done) begin
+                axis_no_under_calculation <= 2'd0;
+                should_start_transform <= 1'b0;
+                calculation_stage <= CACULATE_DIFF;
+                diff_calculated <= 1'b0;
+                is_adder_adding <= 1'b0;
+                diff_axis_position <= i_axis1_rounded_position_bits;
+                diff_axis_next_position_36bits <= axis1_next_rounded_position_bits;
+            end else begin
                 if (transformed_position_calculated) begin
-                    if (is_all_axis_calculation_done) begin
-                        axis_no_under_calculation <= 2'd1;
-                        should_start_transform <= 1'b0;
-                        calculation_stage <= CACULATE_DIFF;
-                        diff_calculated <= 1'b0;
-                        is_adder_adding <= 1'b0;
-                        diff_axis_position <= i_axis1_rounded_position_bits;
-                        diff_axis_next_position_36bits <= axis1_next_rounded_position_bits;
-                    end else begin
-                        axis_no_under_calculation <= axis_no_under_calculation + 1;
-                        should_start_transform <= 1'b1;
-                    end
-                end else begin
-                    should_start_transform <= 1'b0;
+                    axis_no_under_calculation <= next_axis_no_to_calculate;
+                    should_start_transform <= !is_caclulating_axis_3;
                 end
             end
         end else if (calculation_stage == CACULATE_DIFF) begin
-            if (!is_not_caclulating_any_axis) begin
+            if (!is_all_axis_calculation_done) begin
                 diff_calculated <= ~diff_calculated;
                 if (diff_calculated) begin
-                    if (is_all_axis_calculation_done) begin
-                        axis_no_under_calculation <= 2'd0;
-                    end else begin
-                        if (is_caclulating_axis_1) begin
-                            diff_axis_position <= i_axis2_rounded_position_bits;
-                            diff_axis_next_position_36bits <= axis2_next_rounded_position_bits;
-                        end else if (is_caclulating_axis_2) begin
-                            diff_axis_position <= i_axis3_rounded_position_bits;
-                            diff_axis_next_position_36bits <= axis3_next_rounded_position_bits;
-                        end
-                        axis_no_under_calculation <= axis_no_under_calculation + 1;
+                    if (is_caclulating_axis_1) begin
+                        diff_axis_position <= i_axis2_rounded_position_bits;
+                        diff_axis_next_position_36bits <= axis2_next_rounded_position_bits;
+                    end else if (is_caclulating_axis_2) begin
+                        diff_axis_position <= i_axis3_rounded_position_bits;
+                        diff_axis_next_position_36bits <= axis3_next_rounded_position_bits;
                     end
+                    axis_no_under_calculation <= next_axis_no_to_calculate;
                 end
             end
         end

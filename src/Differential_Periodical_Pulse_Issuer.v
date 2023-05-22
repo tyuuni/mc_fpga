@@ -33,6 +33,7 @@ module Differential_Periodical_Pulse_Issuer(
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             position <= 0;
+            diff <= 0;
         end
         if (i_switch_to_next) begin
             position <= i_next_position_bits;

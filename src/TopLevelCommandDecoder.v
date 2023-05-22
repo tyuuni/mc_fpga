@@ -21,6 +21,9 @@ module TopLevelCommandDecoder (
     output [3:0] o_polarity_config_deceleration,
     output [7:0] o_polarity_config_pulse_width,
 
+    output o_trigger_config_ready,
+    output o_trigger_config_enable_triggers,
+
     output o_motion_start,
     output o_motion_stop,
 
@@ -34,6 +37,8 @@ module TopLevelCommandDecoder (
 
     localparam SPECIAL_RESET = 8'h01;
     localparam SPECIAL_VERSION_QUERY = 8'h02;
+    localparam SPECIAL_SET_POSITIONS_TO_ZERO = 8'h03;
+    localparam SPECIAL_LIMIT_SWITCH_ENABLING = 8'h04;
 
     localparam POLARITY_CONFIG = 8'h01;
 
@@ -71,6 +76,11 @@ module TopLevelCommandDecoder (
 
     assign o_motion_state_query = is_valid_instruction && (instruction_bits[`COMMAND_BITS] == MOTION_STATE_QUERY);
     assign o_motion_state_query_axis_no = instruction_bits[49:48];
+
+    assign o_trigger_config_ready = is_valid_instruction
+        && (instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND)
+        && (instruction_bits[55:48] == SPECIAL_LIMIT_SWITCH_ENABLING);
+    assign o_trigger_config_enable_triggers = instruction_bits[40];
 
     always @(posedge i_sys_clock) begin
         instruction_ready <= i_instruction_ready;
