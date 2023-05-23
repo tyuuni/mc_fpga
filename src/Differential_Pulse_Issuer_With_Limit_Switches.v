@@ -17,8 +17,12 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
     input i_is_under_motion,
     // position related
     input i_reset,
+
+    input i_should_reset_direction,
+    input i_reset_direction_to_positive,
+
     input i_diff_ready,
-    input [8:0] i_difference_bits,
+    input [7:0] i_difference_bits,
     input i_output_enable,
 
     input i_clear_limit_switch_trigger_status,
@@ -48,7 +52,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
     wire negative_triggered = debouncing_negative_trigger == 0;
 
     reg delayed_diff_ready;
-    reg [8:0] diff_override;
+    reg [7:0] diff_override;
     reg [7:0] diff_when_triggered;
     reg [3:0] deceleration;
 
@@ -69,7 +73,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
         end
     end
 
-    wire [7:0] decelerated_speed = diff_override[7:0] > deceleration ? diff_override[7:0] - deceleration : 0;
+    wire [7:0] decelerated_speed = diff_override > deceleration ? diff_override - deceleration : 0;
 
     always @(posedge i_sys_clock) begin
         if (i_reset || i_clear_limit_switch_trigger_status) begin
@@ -88,7 +92,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
         delayed_diff_ready <= i_diff_ready;
         if (i_diff_ready) begin
             if (o_is_triggered) begin
-                diff_override[7:0] <= decelerated_speed;
+                diff_override <= decelerated_speed;
             end else begin
                 diff_override <= i_difference_bits;
             end
@@ -97,7 +101,7 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
             if (positive_triggered || negative_triggered) begin
                 o_is_triggered <= 1'b1;
                 o_is_positive_triggered <= positive_triggered;
-                diff_when_triggered <= diff_override[7:0];
+                diff_when_triggered <= diff_override;
             end
         end
     end
@@ -110,9 +114,11 @@ module Differential_Pulse_Issuer_With_Limit_Switches(
         .i_config_positive_direction_voltage_polarity(i_config_positive_direction_voltage_polarity),
         .i_config_pulse_enabling_voltage_polarity(i_config_pulse_enabling_voltage_polarity),
 
+        .i_should_reset_direction(i_should_reset_direction),
+        .i_reset_direction_to_positive(i_reset_direction_to_positive),
+
         .i_output_enable(i_output_enable),
-        .i_pulses_to_emit(diff_override[7:0]),
-        .i_is_positive_direction(~diff_override[8]),
+        .i_pulses_to_emit(diff_override),
 
         .o_pulse(o_pulse),
         .o_direction(o_direction)
