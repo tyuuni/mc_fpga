@@ -24,6 +24,9 @@ module TopLevelCommandDecoder (
     output o_trigger_config_ready,
     output o_trigger_config_enable_triggers,
 
+    output o_should_reset_direction,
+    output [2:0] o_direction_reset_mask,
+
     output o_motion_start,
     output o_motion_stop,
 
@@ -39,6 +42,7 @@ module TopLevelCommandDecoder (
     localparam SPECIAL_VERSION_QUERY = 8'h02;
     localparam SPECIAL_SET_POSITIONS_TO_ZERO = 8'h03;
     localparam SPECIAL_LIMIT_SWITCH_ENABLING = 8'h04;
+    localparam SPECIAL_RESET_DIRECTIONS = 8'h05;
 
     localparam POLARITY_CONFIG = 8'h01;
 
@@ -82,7 +86,12 @@ module TopLevelCommandDecoder (
         && (instruction_bits[55:48] == SPECIAL_LIMIT_SWITCH_ENABLING);
     assign o_trigger_config_enable_triggers = instruction_bits[40];
 
-    always @(posedge i_sys_clock) begin
+    assign o_should_reset_direction = is_valid_instruction
+        && (instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND)
+        && (instruction_bits[55:48] == SPECIAL_RESET_DIRECTIONS);
+    assign o_direction_reset_mask = instruction_bits[42:40];
+
+        always @(posedge i_sys_clock) begin
         instruction_ready <= i_instruction_ready;
         if (i_instruction_ready) begin
             instruction_bits <= i_instruction_bits;

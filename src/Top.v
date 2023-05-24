@@ -98,6 +98,9 @@ module Top(
     wire motion_state_query;
     wire [1:0] motion_state_query_axis_no;
 
+    wire should_reset_direction;
+    wire [2:0] direction_reset_mask;
+
     TopLevelCommandDecoder top_level_decoder(
         .i_sys_clock(i_sys_clock),
         .i_instruction_ready(top_level_command_ready),
@@ -117,6 +120,9 @@ module Top(
 
         .o_trigger_config_ready(trigger_config_ready),
         .o_trigger_config_enable_triggers(trigger_config_enable_triggers),
+
+        .o_should_reset_direction(should_reset_direction),
+        .o_direction_reset_mask(direction_reset_mask),
 
         .o_motion_start(motion_start),
         .o_motion_stop(motion_stop),
@@ -144,7 +150,7 @@ module Top(
 
     wire diff_calculated;
     wire [1:0] axis_no_under_diff_calculation;
-    wire [8:0] diff;
+    wire [7:0] diff;
     wire enable_output;
 
     wire [36:0] axis1_position_bits;
@@ -208,6 +214,9 @@ module Top(
         .i_positive_limit_switch_signal(i_axis1_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
 
+        .i_should_reset_direction(should_reset_direction),
+        .i_reset_direction_to_positive(direction_reset_mask[0]),
+
         .i_is_under_motion(is_under_motion),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 0),
         .i_difference_bits(diff),
@@ -242,6 +251,9 @@ module Top(
         .i_positive_limit_switch_signal(i_axis2_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis2_negative_limit_switch_signal),
 
+        .i_should_reset_direction(should_reset_direction),
+        .i_reset_direction_to_positive(direction_reset_mask[1]),
+
         .i_is_under_motion(is_under_motion),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 1),
         .i_difference_bits(diff),
@@ -275,6 +287,9 @@ module Top(
 
         .i_positive_limit_switch_signal(i_axis3_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis3_negative_limit_switch_signal),
+
+        .i_should_reset_direction(should_reset_direction),
+        .i_reset_direction_to_positive(direction_reset_mask[2]),
 
         .i_is_under_motion(is_under_motion),
         .i_diff_ready(diff_calculated && axis_no_under_diff_calculation == 2),

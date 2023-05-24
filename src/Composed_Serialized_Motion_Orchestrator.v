@@ -24,7 +24,7 @@ module Composed_Serialized_Motion_Orchestrator (
     output o_should_switch_to_next,
 
     output o_diff_calculated,
-    output [8:0] o_diff,
+    output [7:0] o_diff,
     output [1:0] o_axis_no_under_diff_calculation
 );
     localparam GREATEST_CALCULATION_PERIOD = 4;
@@ -426,7 +426,7 @@ module Composed_Serialized_Motion_Orchestrator (
         calculation_stage == CACULATE_MOTION ? motion_addend2 : vector_addend2;
     wire [64:0] sum;
 
-    assign o_diff = { sum[64], sum[7:0] };
+    assign o_diff = { sum[7:0] };
 
     Signed_True_Form_Adder_Substractor_64Bit adder_instance (
         .i_is_adding(is_adder_adding),

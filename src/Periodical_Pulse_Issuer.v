@@ -14,9 +14,11 @@ module Periodical_Pulse_Issuer (
     input i_config_positive_direction_voltage_polarity,
     input i_config_pulse_enabling_voltage_polarity,
 
+    input i_should_reset_direction,
+    input i_reset_direction_to_positive,
+
     input i_output_enable,
     input [7:0] i_pulses_to_emit,
-    input i_is_positive_direction,
 
     output o_pulse,
     output reg o_direction,
@@ -68,8 +70,10 @@ module Periodical_Pulse_Issuer (
             positive_direction_enabling_voltage_polarity <= i_config_positive_direction_voltage_polarity;
             pulse_enabling_voltage_polarity <= i_config_pulse_enabling_voltage_polarity;
         end
+        if (i_should_reset_direction) begin
+            o_direction <= i_reset_direction_to_positive ? positive_direction_enabling_voltage_polarity : !positive_direction_enabling_voltage_polarity;
+        end
         if (i_output_enable) begin
-            o_direction <= i_is_positive_direction ? positive_direction_enabling_voltage_polarity : ~positive_direction_enabling_voltage_polarity;
             if (i_pulses_to_emit != 0) begin
                 is_under_emitting <= 1'b1;
                 is_emitting_enabling_part <= 1'b1;
