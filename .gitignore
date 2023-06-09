@@ -22,6 +22,4 @@ src/ip/*.txt
 src/ip/tb_*.v
 src/ip/*_tmpl.v
 
-debug/*
-!debug/*.rvl
-!debug/*.rvs
+debug/

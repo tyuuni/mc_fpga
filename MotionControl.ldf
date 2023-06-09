@@ -2,7 +2,7 @@
 <BaliProject version="3.2" title="MotionControl" device="LCMXO2-7000HC-4TG144C" default_implementation="impl">
     <Options/>
     <Implementation title="impl" dir="impl" description="impl" synthesis="synplify" default_strategy="Strategy1">
-        <Options def_top="Top" top="Top"/>
+        <Options def_top="Top_V1_1" top="Top_V1_1"/>
         <Source name="src/ip/Sine_Table_9Bits.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>
@@ -22,6 +22,12 @@
             <Options/>
         </Source>
         <Source name="src/ip/Axis_Motion_Command_FIFO.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/PLL.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Pulse_Intervals_V1_1.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>
         <Source name="src/motion/serial/Pipelined_Simple_Harmonic_Calculator.v" type="Verilog" type_short="Verilog">
@@ -63,28 +69,40 @@
         <Source name="src/SPI_Slave.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Top.v" type="Verilog" type_short="Verilog">
-            <Options top_module="Top"/>
-        </Source>
         <Source name="src/SPI_Replier.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/SPI_Message_Dispatcher.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/TopLevelCommandDecoder.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/Periodical_Pulse_Issuer.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/Buffering_Command_Byte_By_Byte_Parser.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Composed_Serialized_Motion_Orchestrator.v" type="Verilog" type_short="Verilog">
+        <Source name="src/Top_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options top_module="Top_V1_1"/>
+        </Source>
+        <Source name="src/motion/Cross_Axis_Motion_Command_Decoder_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Differential_Pulse_Issuer_With_Limit_Switches.v" type="Verilog" type_short="Verilog">
+        <Source name="src/Central_Controller_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Cross_Axis_Command_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Debounced_Limit_Trigger_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Simple_Pulse_Issuer_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Speed_Controller_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Top_Level_Command_Decoder_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/Single_Axis_Command_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">

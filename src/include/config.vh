@@ -10,3 +10,9 @@
 `define SINGLE_AXIS_COMMAND_SIZE_IN_BYTES 20
 
 `define AXIS_NUMBER 3
+`define TRANS_AXIS_NUMBER 3
+`define AXIS_ONE 0
+`define AXIS_TWO 1
+`define AXIS_THREE 2
+
+`define MASK_ONES 3'b111
