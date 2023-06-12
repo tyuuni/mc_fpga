@@ -1,7 +1,7 @@
 `include "./include/config.vh"
 
 module Top_V1_1(
-    input i_sys_clock,
+    input sys_clock,
 
     input i_spi_clock,
     output o_spi_miso,
@@ -23,10 +23,8 @@ module Top_V1_1(
     output o_axis3_pulse
 );
 
-    wire sys_clock;
-    PLL __ (.CLKI(i_sys_clock), .CLKOP(sys_clock));
-    wire i_tx_data_valid;
-    wire [7:0] i_tx_data_byte;
+    // wire sys_clock;
+    // PLL __ (.CLKI(i_sys_clock), .CLKOP(sys_clock));
 
     wire spi_tx_ready;
     wire [7:0] spi_tx_bits;
@@ -70,16 +68,17 @@ module Top_V1_1(
 
     wire top_level_command_ready;
     wire [8 * (`TOP_COMMAND_SIZE_IN_BYTES) - 1:0] top_level_command_bits;
+    wire reset;
 
     Bits_Connector_Byte_To_N_Bytes #(.N(`TOP_COMMAND_SIZE_IN_BYTES)) top_level_command_connector(
         .i_sys_clock(sys_clock),
+        .i_reset(reset),
         .i_data_ready(dispatched_top_level_command_flag),
         .i_data_bits(dispatched_spi_message),
         .o_data_ready(top_level_command_ready),
         .o_data_bits(top_level_command_bits)
     );
 
-    wire reset;
     wire version_query;
 
     wire polarity_config;
@@ -146,6 +145,7 @@ module Top_V1_1(
 
     Debounced_Limit_Trigger_V1_1 axis1_limit_trigger (
         .i_sys_clock(sys_clock),
+        .i_reset(reset),
         .i_config(polarity_config && polarity_config_axis_no == `AXIS_ONE),
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
@@ -161,6 +161,7 @@ module Top_V1_1(
 
     Debounced_Limit_Trigger_V1_1 axis2_limit_trigger (
         .i_sys_clock(sys_clock),
+        .i_reset(reset),
         .i_config(polarity_config && polarity_config_axis_no == `AXIS_TWO),
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
@@ -176,6 +177,7 @@ module Top_V1_1(
 
     Debounced_Limit_Trigger_V1_1 axis3_limit_trigger (
         .i_sys_clock(sys_clock),
+        .i_reset(reset),
         .i_config(polarity_config && polarity_config_axis_no == `AXIS_THREE),
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
@@ -195,6 +197,7 @@ module Top_V1_1(
 
     Buffering_Command_Byte_By_Byte_Parser parser (
         .i_sys_clock(sys_clock),
+        .i_reset(reset),
         .i_instruction_ready(dispatched_motion_bufferring_command_flag),
         .i_instruction_bits(dispatched_spi_message),
         .o_is_cross_axis_command(cross_axis_command_parsed),
@@ -204,7 +207,7 @@ module Top_V1_1(
 
     wire read_cross_axis_command;
     wire has_read_cross_axis_command;
-    wire read_cross_axis_command_bits;
+    wire [8 * (`CROSS_AXIS_COMMAND_SIZE_IN_BYTES) - 1: 0] read_cross_axis_command_bits;
     wire has_no_next_command;
 
     Cross_Axis_Command_Buffer_V1_1 cross_axis_command_buffer (
@@ -233,7 +236,7 @@ module Top_V1_1(
 
     wire read_single_axis_command;
     wire has_read_single_axis_command;
-    wire read_single_axis_command_bits;
+    wire [8 * (`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) - 1: 0] read_single_axis_command_bits;
 
     Single_Axis_Command_Buffer_V1_1 single_axis_motion_command_buffer (
         .i_sys_clock(sys_clock),
@@ -279,13 +282,6 @@ module Top_V1_1(
     wire should_calculate;
     wire [31:0] calculate_time;
     wire [8 * (`SINGLE_AXIS_COMMAND_SIZE_IN_BYTES) - 1: 0] calculate_motion_command;
-
-    reg [4:0] calculated;
-
-    always @(posedge sys_clock) begin
-        calculated <= { calculated[3:0], should_calculate };
-    end
-
     wire [`AXIS_NUMBER - 1:0] enable_pulses;
 
     wire decoded_is_at_rest;
@@ -294,6 +290,9 @@ module Top_V1_1(
     wire [36:0] decoded_a2_polynomial_3rd_degree;
     wire [36:0] decoded_a1_polynomial_3rd_degree;
     wire [36:0] decoded_a0_polynomial_3rd_degree;
+
+    wire [7:0] command_no_under_execution;
+    wire [31:0] elapsed_time;
 
     Central_Controller_V1_1 central_controller (
         .i_sys_clock(sys_clock),
@@ -334,7 +333,9 @@ module Top_V1_1(
         .i_start(motion_start),
         .i_stop(motion_stop),
 
-        .o_is_under_motion(is_under_motion)
+        .o_is_under_motion(is_under_motion),
+        .o_command_no_under_execution(command_no_under_execution),
+        .o_elapsed_time(elapsed_time)
     );
 
     Single_Axis_Motion_Command_Decoder single_axis_command_decoder (
@@ -421,27 +422,24 @@ module Top_V1_1(
         if (version_query) begin
             reply_data_bits <= `CONFIGUREWARE_VERSION;
         end else if (motion_state_query) begin
-            // case (motion_state_query_axis_no)
-            //     0: begin
-            //         reply_data_bits <= { command_no_under_execution, 3'd0, is_under_motion, elapsed_time,
-            //             5'd0, axis1_limit_triggerd, axis2_limit_triggerd, axis3_limit_triggerd, 24'd0 };
-            //     end
-            //     1: begin
-            //         reply_data_bits <= { axis1_position_bits[31:0],
-            //             { axis1_limit_triggerd, axis1_positive_limit_triggered, 6'd0 }, { 3'd0, axis1_position_bits[36:32] },
-            //             8'd0, axis1_speed_when_triggered };
-            //     end
-            //     2: begin
-            //         reply_data_bits <= { axis2_position_bits[31:0],
-            //             { axis2_limit_triggerd, axis2_positive_limit_triggered, 6'd0 }, { 3'd0, axis2_position_bits[36:32] },
-            //             8'd0, axis2_speed_when_triggered };
-            //     end
-            //     3: begin
-            //         reply_data_bits <= { axis3_position_bits[31:0],
-            //             { axis3_limit_triggerd, axis3_positive_limit_triggered, 6'd0 }, { 3'd0, axis3_position_bits[36:32] },
-            //             8'd0, axis3_speed_when_triggered };
-            //     end
-            // endcase
+            case (motion_state_query_axis_no)
+                0: begin
+                    reply_data_bits <= { command_no_under_execution, { is_under_motion, 4'd0, axis_limit_triggerd }, 16'd0,
+                        elapsed_time };
+                end
+                1: begin
+                    reply_data_bits <= { 32'd0,
+                        { axis_limit_triggerd[`AXIS_ONE], 7'd0 }, {15'd0, axis1_speed_level} };
+                end
+                // 2: begin
+                //     reply_data_bits <= { 32'd0,
+                //         { axis_limit_triggerd[`AXIS_TWO], 7'd0 }, 24'd0 };
+                // end
+                // 3: begin
+                //     reply_data_bits <= { 32'd0,
+                //         { axis_limit_triggerd[`AXIS_THREE], 7'd0 }, 24'd0 };
+                // end
+            endcase
         end
     end
 

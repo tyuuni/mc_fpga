@@ -32,7 +32,7 @@ module Central_Controller_V1_1 (
     input i_should_stop_after_change,
     input [17:0] i_reciprocal_of_speed,
 
-    input [`AXIS_NUMBER  - 1:0] i_axis_limit_triggered,
+    input [`AXIS_NUMBER - 1:0] i_axis_limit_triggered,
     output [`AXIS_NUMBER - 1:0] o_enable_pulses,
 
     // 模块控制信号及观测输出
@@ -52,7 +52,7 @@ module Central_Controller_V1_1 (
 
     reg [1:0] stage;
 
-    assign o_is_under_motion = STAGE_EXECUTION;
+    assign o_is_under_motion = stage == STAGE_EXECUTION;
 
     localparam INITIAL_PREPARATION_TIME = 200;
 
@@ -110,21 +110,23 @@ module Central_Controller_V1_1 (
     always @(posedge i_sys_clock) begin
         if (i_axis_motion_command_ready) begin
             if (axis_no_prepraring_commands == `AXIS_ONE) begin
-                next_motion_commands[0] <= i_axis_motion_command_bits;
+                next_motion_commands[`AXIS_ONE] <= i_axis_motion_command_bits;
             end else if (axis_no_prepraring_commands == `AXIS_TWO) begin
-                next_motion_commands[1] <= i_axis_motion_command_bits;
+                next_motion_commands[`AXIS_TWO] <= i_axis_motion_command_bits;
             end else begin
-                next_motion_commands[2] <= i_axis_motion_command_bits;
+                next_motion_commands[`AXIS_THREE] <= i_axis_motion_command_bits;
             end
         end
     end
 
     reg [7:0] current_command_no;
+    assign o_command_no_under_execution = current_command_no;
     reg [31:0] current_motion_time;
 
     reg [31:0] time_counter;
+    assign o_elapsed_time = time_counter;
     wire [31:0] time_counter_plus_one = time_counter + 1;
-    localparam STOP_CALCULATION_OFFSET = 50;
+    localparam STOP_CALCULATION_OFFSET = 15;
     wire [31:0] time_counter_to_stop_calculation = time_counter + STOP_CALCULATION_OFFSET;
 
     always @(posedge i_sys_clock) begin
@@ -180,13 +182,13 @@ module Central_Controller_V1_1 (
     end
 
     reg [31:0] axis_position[`AXIS_NUMBER - 1:0];
-    reg axis_next_speed_not_determined[`AXIS_NUMBER - 1:0];
+    reg [`AXIS_NUMBER - 1:0] axis_next_speed_not_determined;
     reg [17:0] axis_count_down[`AXIS_NUMBER - 1: 0];
 
     reg [`AXIS_NUMBER - 1:0] should_enable_pulse;
     assign o_enable_pulses = should_enable_pulse;
 
-    reg [17:0] count_down_pulse_emmiting[`AXIS_NUMBER - 1];
+    reg [17:0] count_down_pulse_emmiting[`AXIS_NUMBER - 1:0];
 
     reg [1:0] axis_no_under_speed_change;
     assign o_axis_no_to_change_speed_for = axis_no_under_speed_change;
@@ -209,6 +211,9 @@ module Central_Controller_V1_1 (
             axis_position[`AXIS_ONE] <= 0;
             axis_position[`AXIS_TWO] <= 0;
             axis_position[`AXIS_THREE] <= 0;
+        end
+        if (i_reset || i_start) begin
+            axis_next_speed_not_determined <= `MASK_ONES;
         end
         if (should_enable_pulse[`AXIS_ONE]) begin
             should_enable_pulse[`AXIS_ONE] <= 0;
@@ -320,7 +325,7 @@ module Central_Controller_V1_1 (
         if (i_start) begin
             axis_stopping <= 0;
             axis_halted <= 0;
-            cancel_calculation <= 0;
+            cancel_calculation <= 1;
         end
         if (should_calculate) begin
             should_calculate <= 0;
@@ -331,21 +336,36 @@ module Central_Controller_V1_1 (
         if (should_skip_to_next_axis) begin
             should_skip_to_next_axis <= 0;
         end
-        if ((stage == STAGE_INITIAL_CALCULATION && time_counter_equaling_0)
+        if ((stage == STAGE_PREPRARE_COMMANDS && time_counter == INITIAL_PREPARATION_TIME)
+            || (stage == STAGE_INITIAL_CALCULATION && time_counter == INITIAL_PREPARATION_TIME)
             || (stage == STAGE_EXECUTION && time_counter_plus_one == current_motion_time)) begin
-            current_motion_commands <= { next_motion_commands[`AXIS_THREE], next_motion_commands[`AXIS_TWO], next_motion_commands[`AXIS_ONE] };
-            axis_no_under_calculation <= `AXIS_ONE;
             cancel_calculation <= 0;
+            axis_no_under_calculation <= `AXIS_ONE;
+            calculation_stage <= CALCULATION_STAGE_PREPARATION;
+        end
+        if ((stage == STAGE_PREPRARE_COMMANDS && time_counter == INITIAL_PREPARATION_TIME)
+            || (stage == STAGE_EXECUTION && time_counter_plus_one == current_motion_time)) begin
+            current_motion_commands[`AXIS_ONE] <= next_motion_commands[`AXIS_ONE];
+            current_motion_commands[`AXIS_TWO] <= next_motion_commands[`AXIS_TWO];
+            current_motion_commands[`AXIS_THREE] <= next_motion_commands[`AXIS_THREE];
         end else if (should_skip_to_next_axis || calculation_stage == CALCULATION_STAGE_SPEED_DETERMINATION) begin
-            current_motion_commands <= { current_motion_commands[0], current_motion_commands[2], current_motion_commands[1] };
-            axis_no_under_calculation <= `AXIS_ONE;
-            cancel_calculation <= 0;
+            current_motion_commands[0] <= current_motion_commands[1];
+            current_motion_commands[1] <= current_motion_commands[2];
+            current_motion_commands[2] <= current_motion_commands[0];
         end
         if (stage == STAGE_INITIAL_CALCULATION || stage == STAGE_EXECUTION) begin
             if (time_counter_to_stop_calculation == current_motion_time) begin
                 cancel_calculation <= 1;
             end
             if (!cancel_calculation) begin
+                if (should_skip_to_next_axis || calculation_stage == CALCULATION_STAGE_SPEED_DETERMINATION) begin
+                    if (axis_no_under_calculation_plus_one == `AXIS_NUMBER) begin
+                        axis_no_under_calculation <= `AXIS_ONE;
+                        cancel_calculation <= stage == STAGE_INITIAL_CALCULATION;
+                    end else begin
+                        axis_no_under_calculation <= axis_no_under_calculation_plus_one;
+                    end
+                end
                 if (calculation_stage == CALCULATION_STAGE_PREPARATION) begin
                     calculation_stage <= CALCULATION_STAGE_CALCULATION;
                     if (axis_no_under_calculation == `AXIS_ONE) begin
@@ -377,12 +397,6 @@ module Central_Controller_V1_1 (
                 end else if (calculation_stage == CALCULATION_STAGE_CALCULATION) begin
                     if (should_skip_to_next_axis) begin
                         calculation_stage <= CALCULATION_STAGE_PREPARATION;
-                        if (axis_no_under_calculation_plus_one == `AXIS_NUMBER) begin
-                            axis_no_under_calculation <= `AXIS_ONE;
-                            cancel_calculation <= stage == STAGE_INITIAL_CALCULATION;
-                        end else begin
-                            axis_no_under_calculation <= axis_no_under_calculation_plus_one;
-                        end
                     end else if (i_calculated) begin
                         calculated_position <= i_calculated_bits[35:0];
                         calculation_stage <= CALCULATION_STAGE_SPEED_DETERMINATION;

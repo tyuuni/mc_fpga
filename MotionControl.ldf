@@ -84,9 +84,6 @@
         <Source name="src/motion/Cross_Axis_Motion_Command_Decoder_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Central_Controller_V1_1.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/Cross_Axis_Command_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -105,13 +102,10 @@
         <Source name="src/Single_Axis_Command_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
+        <Source name="src/Central_Controller_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="MotionControl.lpf" type="Logic Preference" type_short="LPF">
-            <Options/>
-        </Source>
-        <Source name="debug/SPI_Slave.rva" type="Reveal Analyzer Project File" type_short="RVA">
-            <Options/>
-        </Source>
-        <Source name="debug/SPI_Slave.rvl" type="Reveal" type_short="Reveal" excluded="TRUE">
             <Options/>
         </Source>
     </Implementation>

@@ -2,6 +2,9 @@
 
 module Buffering_Command_Byte_By_Byte_Parser (
     input i_sys_clock,
+
+    input i_reset,
+
     input i_instruction_ready,
     input [7:0] i_instruction_bits,
 
@@ -41,20 +44,15 @@ module Buffering_Command_Byte_By_Byte_Parser (
     assign o_is_single_axis_command = single_axis_data_selected;
     assign next_count = buffered_count + 1;
 
-    initial begin
-        is_valid = 1'b0;
-        state = IDLE_STATE;
-        buffered_count = 0;
-        cross_axis_selected <= 1'b0;
-        single_axis_data_selected <= 1'b0;
-    end
-
     always @(posedge i_sys_clock) begin
         is_valid <= i_instruction_ready;
         instruction_bits <= i_instruction_bits;
-    end
-
-    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            state <= IDLE_STATE;
+            buffered_count <= 0;
+            cross_axis_selected <= 1'b0;
+            single_axis_data_selected <= 1'b0;
+        end
         case (state)
             IDLE_STATE: begin
                 if (i_instruction_ready && i_instruction_bits == BUFFERRING_CROSS_AXIS) begin

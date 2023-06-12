@@ -19,10 +19,6 @@ module Bits_Connector_Byte_To_N_Bytes #(
 
     assign o_data_ready = count == N;
 
-    initial begin
-        count <= 0;
-    end
-
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             count <= 0;

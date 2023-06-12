@@ -17,10 +17,6 @@ module Cross_Axis_Motion_Command_Decoder_V1_1 (
     assign o_command_no = instruction_bits[79:72];
     assign o_motion_time = instruction_bits[71:40];
 
-    initial begin
-        is_valid_instruction = 1'b0;
-    end
-
     always @(posedge i_sys_clock) begin
         is_valid_instruction <= i_instruction_ready;
         delayed_is_valid_instruction <= is_valid_instruction;

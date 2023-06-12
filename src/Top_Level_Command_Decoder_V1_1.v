@@ -52,6 +52,7 @@ module Top_Level_Command_Decoder_V1_1 (
 
     localparam MOTION_START = 8'h02;
     localparam MOTION_STOP = 8'h03;
+    localparam SET_SPEED = 8'h04;
 
     localparam MOTION_STATE_QUERY = 8'h10;
 
@@ -83,6 +84,11 @@ module Top_Level_Command_Decoder_V1_1 (
 
     assign o_motion_state_query = is_valid_instruction && (instruction_bits[`COMMAND_BITS] == MOTION_STATE_QUERY);
     assign o_motion_state_query_axis_no = instruction_bits[49:48];
+
+    assign o_set_speed = is_valid_instruction && (instruction_bits[`COMMAND_BITS] == SET_SPEED);
+    assign o_set_speed_axis_no = instruction_bits[49:48];
+    assign o_set_speed_level = { instruction_bits[55], instruction_bits[47:40] };
+    assign o_set_speed_reciprocal = { instruction_bits[54:53], instruction_bits[39:24] };
 
     assign o_trigger_config_ready = is_valid_instruction
         && (instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND)

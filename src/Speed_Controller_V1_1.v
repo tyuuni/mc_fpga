@@ -56,6 +56,7 @@ module Speed_Controller_V1_1 (
 
     reg [8:0] speed_level_to_read;
     reg [17:0] read_reciprocal_of_speed;
+    assign o_reciprocal_of_speed = read_reciprocal_of_speed;
 
     // output at the 2nd clock after i_change_speed
     reg delay1;
@@ -77,13 +78,15 @@ module Speed_Controller_V1_1 (
     assign o_axis_stopped = axis_stopped;
 
     always @(posedge i_sys_clock) begin
-        if (i_start) begin
-            axis_stopped <= `MASK_ONES;
-            speed_levels <= 0;
-        end
         delay1 <= i_change_speed;
         output_enable <= delay1;
         should_stop_delayed <= should_stop;
+        if (i_start || i_reset) begin
+            axis_stopped <= `MASK_ONES;
+            speed_levels[`AXIS_ONE] <= 0;
+            speed_levels[`AXIS_TWO] <= 0;
+            speed_levels[`AXIS_THREE] <= 0;
+        end
         if (i_change_speed) begin
             axis_no_to_change <= i_change_axis_no;
             if (i_change_axis_no == `AXIS_ONE) begin
@@ -179,38 +182,38 @@ module Speed_Controller_V1_1 (
 
     Pulse_Intervals_V1_1 axis1_pulse_intervals (
         .WrClock(i_sys_clock),
-        .WrClockEn(1),
+        .WrClockEn(1'b1),
         .WE(write_enable[`AXIS_ONE]),
         .WrAddress(speed_level_to_write),
         .Data(reciprocal_of_speed_to_write),
         .RdClock(i_sys_clock),
         .RdAddress(speed_level_to_read),
-        .RdClockEn(1),
-        .Reset(i_reset),
+        .RdClockEn(1'b1),
+        .Reset(1'b0),
         .Q(axis1_reciprocal_of_speed));
 
     Pulse_Intervals_V1_1 axis2_pulse_intervals (
         .WrClock(i_sys_clock),
-        .WrClockEn(1),
+        .WrClockEn(1'b1),
         .WE(write_enable[`AXIS_TWO]),
         .WrAddress(speed_level_to_write),
         .Data(reciprocal_of_speed_to_write),
         .RdClock(i_sys_clock),
         .RdAddress(speed_level_to_read),
-        .RdClockEn(1),
-        .Reset(i_reset),
+        .RdClockEn(1'b1),
+        .Reset(1'b0),
         .Q(axis2_reciprocal_of_speed));
 
     Pulse_Intervals_V1_1 axis3_pulse_intervals (
         .WrClock(i_sys_clock),
-        .WrClockEn(1),
+        .WrClockEn(1'b1),
         .WE(write_enable[`AXIS_THREE]),
         .WrAddress(speed_level_to_write),
         .Data(reciprocal_of_speed_to_write),
         .RdClock(i_sys_clock),
         .RdAddress(speed_level_to_read),
-        .RdClockEn(1),
-        .Reset(i_reset),
+        .RdClockEn(1'b1),
+        .Reset(1'b0),
         .Q(axis3_reciprocal_of_speed));
 
 

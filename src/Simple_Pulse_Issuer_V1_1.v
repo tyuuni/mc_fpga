@@ -16,7 +16,6 @@ module Simple_Pulse_Issuer_V1_1 (
 
     // 输出
     reg is_under_emitting;
-    reg is_emitting_enabling_part;
     reg [7:0] pulse_width_counter;
 
     wire [7:0] pulse_width_counter_plus_one = pulse_width_counter + 1;
