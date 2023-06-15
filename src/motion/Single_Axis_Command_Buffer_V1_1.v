@@ -1,27 +1,31 @@
-`include "./include/config.vh"
+`include "./config.vh"
 
-module Cross_Axis_Command_Buffer_V1_1 (
+module Single_Axis_Command_Buffer_V1_1 (
     input i_sys_clock,
     input i_reset,
     input i_data_ready,
     input [7:0] i_data_bits,
     input i_read_enable,
     output o_command_ready,
-    output [8 * (`CROSS_AXIS_COMMAND_SIZE_IN_BYTES) - 1: 0] o_command_bits,
-    output o_empty
+    output [8 * (`MAX_MOTION_COMMAND_SIZE) - 1: 0] o_command_bits
 );
+    wire no_more_data;
     reg is_reading;
     reg read_data_ready;
-    reg [$clog2(`CROSS_AXIS_COMMAND_SIZE_IN_BYTES):0] count;
-    wire [$clog2(`CROSS_AXIS_COMMAND_SIZE_IN_BYTES):0] next_count = count + 1;
+    reg [$clog2(`MAX_MOTION_COMMAND_SIZE):0] count;
+    wire [$clog2(`MAX_MOTION_COMMAND_SIZE):0] next_count = count + 1;
 
     always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_reading <= 0;
+            count <= 0;
+        end
         if (i_read_enable) begin
-            is_reading <= ~o_empty;
+            is_reading <= ~no_more_data;
             count <= 0;
         end else if (is_reading) begin
             count <= next_count;
-            if (next_count ==  `CROSS_AXIS_COMMAND_SIZE_IN_BYTES) begin
+            if (next_count ==  `MAX_MOTION_COMMAND_SIZE) begin
                 is_reading <= 0;
             end
         end
@@ -30,7 +34,7 @@ module Cross_Axis_Command_Buffer_V1_1 (
 
     wire [7:0] read_data;
 
-    Cross_Axis_Motion_Command_FIFO cross_axis_command_buffer (
+    Axis_Motion_Command_FIFO axis_motion_command_buffer (
         .Data(i_data_bits),
         .WrClock(i_sys_clock),
         .WrEn(i_data_ready),
@@ -39,12 +43,12 @@ module Cross_Axis_Command_Buffer_V1_1 (
         .Reset(i_reset),
         .RPReset(i_reset),
         .Q(read_data),
-        .Empty(o_empty),
+        .Empty(no_more_data),
         .Full(),
         .AlmostEmpty(),
         .AlmostFull());
 
-    Bits_Connector_Byte_To_N_Bytes #(.N(`CROSS_AXIS_COMMAND_SIZE_IN_BYTES)) bits_connector (
+    Bits_Connector_Byte_To_N_Bytes #(.N(`MAX_MOTION_COMMAND_SIZE)) bits_connector (
         .i_sys_clock(i_sys_clock),
         .i_reset(i_reset),
         .i_data_ready(read_data_ready),

@@ -1,0 +1,40 @@
+`include "./include/config.vh"
+
+module Direction_Controller_V1_1 (
+    input i_sys_clock,
+    input i_polarity_config,
+    inout [1:0] i_polarity_config_axis_no,
+    input i_polarity_config_positive_direction_voltage_polarity,
+    input i_set_direction,
+    input [`AXIS_NUMBER - 1:0] i_direction_mask,
+
+    output [`AXIS_NUMBER - 1:0] o_directions
+);
+
+    reg [`AXIS_NUMBER - 1:0] positive_directions_polarity;
+
+    always @(posedge i_sys_clock) begin
+        if (i_polarity_config) begin
+            if (i_polarity_config_axis_no == `AXIS_ONE) begin
+                positive_directions_polarity[`AXIS_ONE] <= i_polarity_config_positive_direction_voltage_polarity;
+            end else if (i_polarity_config_axis_no == `AXIS_TWO) begin
+                positive_directions_polarity[`AXIS_TWO] <= i_polarity_config_positive_direction_voltage_polarity;
+            end else begin
+                positive_directions_polarity[`AXIS_THREE] <= i_polarity_config_positive_direction_voltage_polarity;
+            end
+        end
+    end
+
+    reg [`AXIS_NUMBER - 1:0] directions;
+    assign o_directions = {
+        directions[`AXIS_THREE] ? positive_directions_polarity[`AXIS_THREE] : ~positive_directions_polarity[`AXIS_THREE],
+        directions[`AXIS_TWO] ? positive_directions_polarity[`AXIS_TWO] : ~positive_directions_polarity[`AXIS_TWO],
+        directions[`AXIS_ONE] ? positive_directions_polarity[`AXIS_ONE] : ~positive_directions_polarity[`AXIS_ONE]
+    };
+
+    always @(posedge i_sys_clock) begin
+        if (i_set_direction) begin
+            directions <= i_direction_mask;
+        end
+    end
+endmodule
