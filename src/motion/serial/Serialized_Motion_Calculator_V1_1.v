@@ -1,3 +1,4 @@
+`include "../../include/config.vh"
 
 // 组装 + 信号选择。非流水线实现
 module Serialized_Motion_Calculator_V1_1 (
@@ -5,6 +6,9 @@ module Serialized_Motion_Calculator_V1_1 (
 
     input i_t_overflows,
     input [31:0] i_unsigned_t,
+    input i_transform_coefficient_is_0,
+    input i_transform_coefficient_is_1,
+    input [35:0] i_transform_coefficient,
 
     input i_is_at_rest,
     input [31:0] i_resting_position_bits,
@@ -23,112 +27,117 @@ module Serialized_Motion_Calculator_V1_1 (
     input [36:0] i_p0_bits,
     input [31:0] i_ending_position_harmonic,
 
-    output [36:0] o_multipler,
-    output [36:0] o_multiplicand,
-    input [72:0] i_product,
-
-    output [64:0] o_addend1,
-    output [64:0] o_addend2,
-    input [64:0] i_sum,
-
-    output reg o_position_ready,
-    output [36:0] o_position_bits
+    output o_calculated,
+    output [36:0] o_result
 );
+    reg [64:0] addend1;
+    reg [64:0] addend2;
+    wire [64:0] sum;
+
+    Signed_True_Form_Adder_Substractor_64Bit adder_instance (
+        .i_is_adding(1'b1),
+        .i_a(addend1),
+        .i_b(addend2),
+        .o_result(sum)
+    );
+
+    reg [36:0] multiplier;
+    reg [36:0] multiplicand;
+
+    wire [72:0] product;
+
+    Signed_True_Form_Multiplier_36x36 multiplier_instance (
+        .i_mulplier(multiplier),
+        .i_multiplicand(multiplicand),
+        .o_product(product)
+    );
+
     localparam AT_REST = 0;
     localparam POLYNOMIAL_3RD_DEGREE = 1;
     localparam SIMPLE_HARMONIC = 2;
 
     reg [1:0] motion_type;
     reg is_under_calculation;
+    reg [2:0] stage;
 
-    wire [64:0] polynomial_3rd_degree_addend1;
-    wire [64:0] polynomial_3rd_degree_addend2;
-    wire [36:0] polynomial_3rd_degree_multipler;
-    wire [36:0] polynomial_3rd_degree_multiplicand;
-    wire polynomial_3rd_degree_done;
-    wire [36:0] polynomial_3rd_degree_result_bits;
-
-    wire [64:0] harmonic_addend1;
-    wire [64:0] harmonic_addend2;
-    wire [36:0] harmonic_multiplier;
-    wire [36:0] harmonic_multiplicand;
-    wire harmonic_done;
-    wire [36:0] harmonic_result_bits;
-
-    assign o_position_bits = !is_under_calculation ? 0 :
-        motion_type == AT_REST ? { i_resting_position_bits[31], 5'd0, i_resting_position_bits[30:0] } :
-            motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_result_bits : harmonic_result_bits ;
-
-    assign o_addend1 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_addend1 : harmonic_addend1;
-    assign o_addend2 = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_addend2 : harmonic_addend2;
-    assign o_multipler = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multipler : harmonic_multiplier;
-    assign o_multiplicand = i_is_3rd_degree_polynomial || motion_type == POLYNOMIAL_3RD_DEGREE ? polynomial_3rd_degree_multiplicand : harmonic_multiplicand;
+    reg calculated;
+    assign o_calculated = calculated;
+    reg [36:0] result;
+    assign o_result = result;
 
     always @(posedge i_sys_clock) begin
+        if (calculated) begin
+            calculated <= 0;
+        end
         if (i_is_at_rest) begin
-            is_under_calculation <= 1'b1;
+            is_under_calculation <= 1'b0;
+            calculated <= 1'b1;
             motion_type <= AT_REST;
-            o_position_ready <= 1'b1;
+            if (i_transform_coefficient_is_0) begin
+                result <= 0;
+            end else begin
+                result <= { i_unsigned_t[31], i_resting_position_bits[30:0], 5'd0 };
+            end
         end
         if (i_is_3rd_degree_polynomial) begin
-            is_under_calculation <= 1'b1;
-            motion_type <= POLYNOMIAL_3RD_DEGREE;
+            if (i_transform_coefficient_is_0) begin
+                is_under_calculation <= 1'b0;
+                calculated <= 1'b1;
+                result <= 0;
+            end else begin
+                is_under_calculation <= 1'b1;
+                motion_type <= POLYNOMIAL_3RD_DEGREE;
+                multiplier <= i_a3;
+                multiplicand <= { 5'd0, i_unsigned_t };
+            end
         end
         if (i_is_harmonic) begin
             is_under_calculation <= 1'b1;
             motion_type <= SIMPLE_HARMONIC;
         end
-        if (o_position_ready) begin
-            is_under_calculation <= 1'b0;
-            o_position_ready <= 1'b0;
-        end else if (polynomial_3rd_degree_done || harmonic_done) begin
-            o_position_ready <= 1'b1;
+        if (is_under_calculation && motion_type == POLYNOMIAL_3RD_DEGREE) begin
+            stage <= stage + 1;
+            case (stage)
+                0: begin
+                    // stage 1: get a₃t and prepare for (a₃t+a₂)
+                    addend1 <= { product[72], product[64:0] };
+                    addend2 <= `EXPAND_36BITS_TO_64BITS(i_a2);
+                end
+                1: begin
+                    // stage 2: get (a₃t+a₂) and prepare for (a₃t+a₂)t
+                    multiplier <= { sum[64], sum[35:0] };
+                end
+                2: begin
+                    // stage 3: get (a₃t+a₂)t and prepare for (a₃t+a₂)t + a₁
+                    addend1 <= { product[72], product[64:0] };
+                    addend2 <= `EXPAND_36BITS_TO_64BITS(i_a1);
+                end
+                3: begin
+                    // stage 4: (a₃t+a₂)t + a₁ and prepare for ((a₃t+a₂)t + a₁)t
+                    multiplier <= { sum[64], sum[35:0] };
+                end
+                4: begin
+                    // stage 5: get ((a₃t+a₂)t + a₁)t and prepare for result
+                    addend1 <= { product[72], product[64:0] };
+                    addend2 <= `EXPAND_36BITS_TO_64BITS(i_a0);
+                end
+                5: begin
+                    if (i_transform_coefficient_is_1) begin
+                        result <= { sum[64], sum[35:0] };
+                        calculated <= 1'b1;
+                        is_under_calculation <= 1'b0;
+                    end else begin
+                        multiplier <= { 1'b0, i_transform_coefficient };
+                        multiplicand <= { sum[64], sum[35:0] };
+                    end
+                end
+                6: begin
+                    result <= product[72:36];
+                    calculated <= 1'b1;
+                    is_under_calculation <= 1'b0;
+                end
+            endcase
         end
     end
-
-    Pipelined_3rd_Degree_Polynomial_Calculator polynomial_3rd_degree_instance (
-        .i_sys_clock(i_sys_clock),
-        .i_calculate(i_is_3rd_degree_polynomial),
-        .i_t_overflows(i_t_overflows),
-        .i_unsigned_t(i_unsigned_t),
-        .i_a3(i_a3),
-        .i_a2(i_a2),
-        .i_a1(i_a1),
-        .i_a0(i_a0),
-        .i_output_when_t_overflows(i_ending_position_3rd_degree_polynomial),
-        .o_result_ready(polynomial_3rd_degree_done),
-        .o_result(polynomial_3rd_degree_result_bits),
-
-        .o_multipler(polynomial_3rd_degree_multipler),
-        .o_multiplicand(polynomial_3rd_degree_multiplicand),
-        .i_product(i_product),
-
-        .o_addend1(polynomial_3rd_degree_addend1),
-        .o_addend2(polynomial_3rd_degree_addend2),
-        .i_sum(i_sum)
-    );
-
-    Pipelined_Simple_Harmonic_Calculator_V1_1 harmonic_instance (
-        .i_sys_clock(i_sys_clock),
-        .i_calculate(i_is_harmonic),
-        .i_t_overflows(i_t_overflows),
-        .i_unsigned_t(i_unsigned_t),
-        .i_amplitude_bits(i_amplitude_bits),
-        .i_omega_bits(i_omega_bits),
-        .i_phi0_bits(i_phi0_bits),
-        .i_p0_bits(i_p0_bits),
-        .i_output_when_t_overflows(i_ending_position_harmonic),
-
-        .o_ready(harmonic_done),
-        .o_bits(harmonic_result_bits),
-
-        .o_multipler(harmonic_multiplier),
-        .o_multiplicand(harmonic_multiplicand),
-        .i_product(i_product),
-
-        .o_addend1(harmonic_addend1),
-        .o_addend2(harmonic_addend2),
-        .i_sum(i_sum)
-    );
 
 endmodule

@@ -286,8 +286,8 @@ module Top_V1_1(
     wire [7:0] command_no_under_execution;
     wire [31:0] elapsed_time;
 
-    wire motion_position_calculated;
-    wire [36:0] calculated_motion_position_bits;
+    wire calculated;
+    wire [36:0] calculated_result;
 
     Central_Controller_V1_1 central_controller (
         .i_sys_clock(sys_clock),
@@ -310,8 +310,8 @@ module Top_V1_1(
         .o_cacluate_time(calculate_time),
         .o_calculate_motion_command(calculate_motion_command),
 
-        .i_calculated(motion_position_calculated),
-        .i_calculated_bits(calculated_motion_position_bits),
+        .i_calculated(calculated),
+        .i_calculated_bits(calculated_result),
 
         .i_axis_stopped(axis_stopped),
         .o_should_change_speed(speed_change),
@@ -372,40 +372,14 @@ module Top_V1_1(
         .o_ending_position_simple_harmonic(decoded_ending_position_simple_harmonic)
     );
 
-    wire [64:0] motion_addend1;
-    wire [64:0] motion_addend2;
-
-    wire [64:0] addend1 = motion_addend1;
-    wire [64:0] addend2 = motion_addend2;
-    wire [64:0] sum;
-
-    Signed_True_Form_Adder_Substractor_64Bit adder_instance (
-        .i_is_adding(1'b1),
-        .i_a(addend1),
-        .i_b(addend2),
-        .o_result(sum)
-    );
-
-    wire [36:0] motion_multiplier;
-    wire [36:0] motion_multiplicand;
-
-    wire [36:0] vector_multiplier;
-    wire [36:0] vector_multiplicand;
-
-    wire [36:0] multiplier = motion_multiplier;
-    wire [36:0] multiplicand = motion_multiplicand;
-    wire [72:0] product;
-
-    Signed_True_Form_Multiplier_36x36 multiplier_instance (
-        .i_mulplier(multiplier),
-        .i_multiplicand(multiplicand),
-        .o_product(product)
-    );
-
     Serialized_Motion_Calculator_V1_1 calculator_instance (
         .i_sys_clock(sys_clock),
         .i_t_overflows(calculate_time_overflows),
         .i_unsigned_t(calculate_time),
+
+        .i_transform_coefficient_is_0(1'b0),
+        .i_transform_coefficient_is_1(1'b1),
+
         .i_is_at_rest(decoded_is_at_rest),
         .i_resting_position_bits(decoded_resting_position),
 
@@ -423,16 +397,8 @@ module Top_V1_1(
         .i_p0_bits(decoded_p0_simple_harmonic),
         .i_ending_position_harmonic(decoded_ending_position_simple_harmonic),
 
-        .o_multipler(motion_multiplier),
-        .o_multiplicand(motion_multiplicand),
-        .i_product(product),
-
-        .o_addend1(motion_addend1),
-        .o_addend2(motion_addend2),
-        .i_sum(sum),
-
-        .o_position_ready(motion_position_calculated),
-        .o_position_bits(calculated_motion_position_bits)
+        .o_calculated(calculated),
+        .o_result(calculated_result)
     );
 
     Direction_Controller_V1_1 direction_controller (
