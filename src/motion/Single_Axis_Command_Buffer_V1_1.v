@@ -25,7 +25,7 @@ module Single_Axis_Command_Buffer_V1_1 (
             count <= 0;
         end else if (is_reading) begin
             count <= next_count;
-            if (next_count ==  `MAX_MOTION_COMMAND_SIZE) begin
+            if (next_count == `MAX_MOTION_COMMAND_SIZE) begin
                 is_reading <= 0;
             end
         end

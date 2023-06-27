@@ -3,6 +3,7 @@
 // 组装 + 信号选择。非流水线实现
 module Serialized_Motion_Calculator_V1_1 (
     input i_sys_clock,
+    input i_reset,
 
     input i_t_overflows,
     input [31:0] i_unsigned_t,
@@ -47,17 +48,13 @@ module Serialized_Motion_Calculator_V1_1 (
     wire [72:0] product;
 
     Signed_True_Form_Multiplier_36x36 multiplier_instance (
+        .i_sys_clock(i_sys_clock),
         .i_mulplier(multiplier),
         .i_multiplicand(multiplicand),
         .o_product(product)
     );
 
-    localparam AT_REST = 0;
-    localparam POLYNOMIAL_3RD_DEGREE = 1;
-    localparam SIMPLE_HARMONIC = 2;
-
-    reg [1:0] motion_type;
-    reg is_under_calculation;
+    reg is_calculating_polynomial;
     reg [2:0] stage;
 
     reg calculated;
@@ -66,13 +63,14 @@ module Serialized_Motion_Calculator_V1_1 (
     assign o_result = result;
 
     always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_calculating_polynomial <= 0;
+        end
         if (calculated) begin
             calculated <= 0;
         end
         if (i_is_at_rest) begin
-            is_under_calculation <= 1'b0;
             calculated <= 1'b1;
-            motion_type <= AT_REST;
             if (i_transform_coefficient_is_0) begin
                 result <= 0;
             end else begin
@@ -81,26 +79,21 @@ module Serialized_Motion_Calculator_V1_1 (
         end
         if (i_is_3rd_degree_polynomial) begin
             if (i_transform_coefficient_is_0) begin
-                is_under_calculation <= 1'b0;
                 calculated <= 1'b1;
                 result <= 0;
             end else begin
-                is_under_calculation <= 1'b1;
-                motion_type <= POLYNOMIAL_3RD_DEGREE;
+                is_calculating_polynomial <= 1'b1;
+                stage <= 0;
                 multiplier <= i_a3;
                 multiplicand <= { 5'd0, i_unsigned_t };
             end
         end
-        if (i_is_harmonic) begin
-            is_under_calculation <= 1'b1;
-            motion_type <= SIMPLE_HARMONIC;
-        end
-        if (is_under_calculation && motion_type == POLYNOMIAL_3RD_DEGREE) begin
+        if (is_calculating_polynomial) begin
             stage <= stage + 1;
             case (stage)
                 0: begin
                     // stage 1: get a₃t and prepare for (a₃t+a₂)
-                    addend1 <= { product[72], product[64:0] };
+                    addend1 <= { product[72], product[63:0] };
                     addend2 <= `EXPAND_36BITS_TO_64BITS(i_a2);
                 end
                 1: begin
@@ -109,7 +102,7 @@ module Serialized_Motion_Calculator_V1_1 (
                 end
                 2: begin
                     // stage 3: get (a₃t+a₂)t and prepare for (a₃t+a₂)t + a₁
-                    addend1 <= { product[72], product[64:0] };
+                    addend1 <= { product[72], product[63:0] };
                     addend2 <= `EXPAND_36BITS_TO_64BITS(i_a1);
                 end
                 3: begin
@@ -118,14 +111,14 @@ module Serialized_Motion_Calculator_V1_1 (
                 end
                 4: begin
                     // stage 5: get ((a₃t+a₂)t + a₁)t and prepare for result
-                    addend1 <= { product[72], product[64:0] };
+                    addend1 <= { product[72], product[63:0] };
                     addend2 <= `EXPAND_36BITS_TO_64BITS(i_a0);
                 end
                 5: begin
                     if (i_transform_coefficient_is_1) begin
                         result <= { sum[64], sum[35:0] };
                         calculated <= 1'b1;
-                        is_under_calculation <= 1'b0;
+                        is_calculating_polynomial <= 1'b0;
                     end else begin
                         multiplier <= { 1'b0, i_transform_coefficient };
                         multiplicand <= { sum[64], sum[35:0] };
@@ -134,7 +127,7 @@ module Serialized_Motion_Calculator_V1_1 (
                 6: begin
                     result <= product[72:36];
                     calculated <= 1'b1;
-                    is_under_calculation <= 1'b0;
+                    is_calculating_polynomial <= 1'b0;
                 end
             endcase
         end

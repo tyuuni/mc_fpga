@@ -33,6 +33,12 @@
         <Source name="src/ip/Transform_Coefficients_FIFO.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>
+        <Source name="src/ip/Motion_Buffer.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Motion_Indicator.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
         <Source name="src/motion/serial/Pipelined_Simple_Harmonic_Calculator.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -57,16 +63,28 @@
         <Source name="src/motion/Cross_Axis_Motion_Command_Decoder_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
+        <Source name="src/motion/Motion_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/Motion_Director_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="src/motion/Motion_Command_Type_To_Command_Size_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/motion/Motion_Command_Byte_By_Byte_Parser_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
+        <Source name="src/motion/Pulse_Counting_Down_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
         <Source name="src/motion/Single_Axis_Command_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/motion/Single_Axis_Motion_Command_Decoder_V1_1.v" type="Verilog" type_short="Verilog">
+            <Options/>
+        </Source>
+        <Source name="src/motion/Speed_Controller_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/utility/Sin.v" type="Verilog" type_short="Verilog">
@@ -84,9 +102,6 @@
         <Source name="src/utility/Vector3_Inner_Product.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
-        <Source name="src/Central_Controller_V1_1.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
         <Source name="src/Debounced_Limit_Trigger_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -94,9 +109,6 @@
             <Options/>
         </Source>
         <Source name="src/Simple_Pulse_Issuer_V1_1.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/Speed_Controller_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/SPI_Message_Dispatcher_V1_1.v" type="Verilog" type_short="Verilog">

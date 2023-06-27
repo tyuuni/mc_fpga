@@ -53,7 +53,7 @@
     <Property name="PROP_LST_DecodeUnreachableStates" value="False" time="0"/>
     <Property name="PROP_LST_DisableDistRam" value="False" time="0"/>
     <Property name="PROP_LST_EBRUtil" value="100" time="0"/>
-    <Property name="PROP_LST_EdfFrequency" value="200" time="0"/>
+    <Property name="PROP_LST_EdfFrequency" value="100" time="0"/>
     <Property name="PROP_LST_EdfHardtimer" value="Enable" time="0"/>
     <Property name="PROP_LST_EdfInLibPath" value="" time="0"/>
     <Property name="PROP_LST_EdfInRemLoc" value="Off" time="0"/>
@@ -84,9 +84,9 @@
     <Property name="PROP_MAPSTA_FullName" value="False" time="0"/>
     <Property name="PROP_MAPSTA_NumUnconstrainedPaths" value="0" time="0"/>
     <Property name="PROP_MAPSTA_ReportStyle" value="Verbose Timing Report" time="0"/>
-    <Property name="PROP_MAPSTA_RouteEstAlogtithm" value="0" time="0"/>
+    <Property name="PROP_MAPSTA_RouteEstAlogtithm" value="1" time="0"/>
     <Property name="PROP_MAPSTA_RptAsynTimLoop" value="False" time="0"/>
-    <Property name="PROP_MAPSTA_WordCasePaths" value="1" time="0"/>
+    <Property name="PROP_MAPSTA_WordCasePaths" value="3" time="0"/>
     <Property name="PROP_MAP_IgnorePreErr" value="True" time="0"/>
     <Property name="PROP_MAP_MAPIORegister" value="Auto" time="0"/>
     <Property name="PROP_MAP_MAPInferGSR" value="True" time="0"/>
@@ -100,7 +100,7 @@
     <Property name="PROP_MAP_TimingDrivenNodeRep" value="False" time="0"/>
     <Property name="PROP_MAP_TimingDrivenPack" value="False" time="0"/>
     <Property name="PROP_PARSTA_AnalysisOption" value="Standard Setup and Hold Analysis" time="0"/>
-    <Property name="PROP_PARSTA_AutoTiming" value="True" time="0"/>
+    <Property name="PROP_PARSTA_AutoTiming" value="False" time="0"/>
     <Property name="PROP_PARSTA_CheckUnconstrainedConns" value="False" time="0"/>
     <Property name="PROP_PARSTA_CheckUnconstrainedPaths" value="False" time="0"/>
     <Property name="PROP_PARSTA_FullName" value="False" time="0"/>
@@ -117,23 +117,23 @@
     <Property name="PROP_PAR_NewRouteParDes" value="NBR" time="0"/>
     <Property name="PROP_PAR_PARClockSkew" value="Off" time="0"/>
     <Property name="PROP_PAR_PARModArgs" value="" time="0"/>
-    <Property name="PROP_PAR_ParMultiNodeList" value="" time="0"/>
+    <Property name="PROP_PAR_ParMultiNodeList" value="node_list.txt" time="0"/>
     <Property name="PROP_PAR_ParRunPlaceOnly" value="False" time="0"/>
-    <Property name="PROP_PAR_PlcIterParDes" value="1" time="0"/>
+    <Property name="PROP_PAR_PlcIterParDes" value="0" time="0"/>
     <Property name="PROP_PAR_PlcStCostTblParDes" value="1" time="0"/>
-    <Property name="PROP_PAR_PrefErrorOut" value="True" time="0"/>
+    <Property name="PROP_PAR_PrefErrorOut" value="False" time="0"/>
     <Property name="PROP_PAR_RemoveDir" value="True" time="0"/>
     <Property name="PROP_PAR_RouteDlyRedParDes" value="0" time="0"/>
-    <Property name="PROP_PAR_RoutePassParDes" value="6" time="0"/>
+    <Property name="PROP_PAR_RoutePassParDes" value="1" time="0"/>
     <Property name="PROP_PAR_RouteResOptParDes" value="0" time="0"/>
-    <Property name="PROP_PAR_RoutingCDP" value="1" time="0"/>
-    <Property name="PROP_PAR_RoutingCDR" value="1" time="0"/>
+    <Property name="PROP_PAR_RoutingCDP" value="Auto" time="0"/>
+    <Property name="PROP_PAR_RoutingCDR" value="Auto" time="0"/>
     <Property name="PROP_PAR_RunParWithTrce" value="False" time="0"/>
     <Property name="PROP_PAR_RunTimeReduction" value="True" time="0"/>
     <Property name="PROP_PAR_SaveBestRsltParDes" value="1" time="0"/>
     <Property name="PROP_PAR_StopZero" value="False" time="0"/>
     <Property name="PROP_PAR_parHold" value="On" time="0"/>
-    <Property name="PROP_PAR_parPathBased" value="Off" time="0"/>
+    <Property name="PROP_PAR_parPathBased" value="On" time="0"/>
     <Property name="PROP_PRE_CmdLineArgs" value="" time="0"/>
     <Property name="PROP_PRE_EdfArrayBoundsCase" value="False" time="0"/>
     <Property name="PROP_PRE_EdfAutoResOfRam" value="False" time="0"/>
@@ -180,7 +180,7 @@
     <Property name="PROP_SYN_EdfOutNetForm" value="None" time="0"/>
     <Property name="PROP_SYN_EdfPushTirstates" value="True" time="0"/>
     <Property name="PROP_SYN_EdfResSharing" value="True" time="0"/>
-    <Property name="PROP_SYN_EdfRunRetiming" value="Pipelining Only" time="0"/>
+    <Property name="PROP_SYN_EdfRunRetiming" value="Pipelining and Retiming" time="0"/>
     <Property name="PROP_SYN_EdfSymFSM" value="True" time="0"/>
     <Property name="PROP_SYN_EdfUnconsClk" value="False" time="0"/>
     <Property name="PROP_SYN_EdfVerilogInput" value="Verilog 2001" time="0"/>

@@ -2,7 +2,7 @@
 `include "./motion/config.vh"
 
 module Top_V1_1(
-    input sys_clock,
+    input i_sys_clock,
 
     input i_spi_clock,
     output o_spi_miso,
@@ -24,8 +24,8 @@ module Top_V1_1(
     output o_axis3_pulse
 );
 
-    // wire sys_clock;
-    // PLL __ (.CLKI(i_sys_clock), .CLKOP(sys_clock));
+    wire sys_clock;
+    PLL __ (.CLKI(i_sys_clock), .CLKOP(sys_clock));
 
     wire spi_tx_ready;
     wire [7:0] spi_tx_bits;
@@ -80,7 +80,7 @@ module Top_V1_1(
     wire version_query;
 
     wire polarity_config;
-    wire [1:0] polarity_config_axis_no;
+    wire [`AXIS_NUMBER - 1:0] polarity_config_axis_mask;
     wire polarity_config_positive_direction_voltage_polarity;
     wire polarity_config_pulse_enabling_voltage_polarity;
     wire polarity_config_positive_limit_switch_enabling_polarity;
@@ -91,7 +91,7 @@ module Top_V1_1(
     wire trigger_config_enable_triggers;
 
     wire set_speed;
-    wire [1:0] set_speed_axis_no;
+    wire [`AXIS_NUMBER - 1:0] set_speed_axis_mask;
     wire [8:0] set_speed_level;
     wire [17:0] set_speed_reciprocal;
 
@@ -113,7 +113,7 @@ module Top_V1_1(
         .o_version_query(version_query),
 
         .o_polarity_config_ready(polarity_config),
-        .o_polarity_config_axis_no(polarity_config_axis_no),
+        .o_polarity_config_axis_mask(polarity_config_axis_mask),
         .o_polarity_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
         .o_polarity_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
         .o_polarity_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
@@ -124,7 +124,7 @@ module Top_V1_1(
         .o_trigger_config_enable_triggers(trigger_config_enable_triggers),
 
         .o_set_speed(set_speed),
-        .o_set_speed_axis_no(set_speed_axis_no),
+        .o_set_speed_axis_mask(set_speed_axis_mask),
         .o_set_speed_level(set_speed_level),
         .o_set_speed_reciprocal(set_speed_reciprocal),
 
@@ -144,7 +144,7 @@ module Top_V1_1(
     Debounced_Limit_Trigger_V1_1 axis1_limit_trigger (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_config(polarity_config && polarity_config_axis_no == `AXIS_ONE),
+        .i_config(polarity_config & polarity_config_axis_mask[`AXIS_ONE]),
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set_monitoring_direction(should_reset_direction),
@@ -160,7 +160,7 @@ module Top_V1_1(
     Debounced_Limit_Trigger_V1_1 axis2_limit_trigger (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_config(polarity_config && polarity_config_axis_no == `AXIS_TWO),
+        .i_config(polarity_config & polarity_config_axis_mask[`AXIS_TWO]),
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set_monitoring_direction(should_reset_direction),
@@ -176,7 +176,7 @@ module Top_V1_1(
     Debounced_Limit_Trigger_V1_1 axis3_limit_trigger (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_config(polarity_config && polarity_config_axis_no == `AXIS_THREE),
+        .i_config(polarity_config & polarity_config_axis_mask[`AXIS_THREE]),
         .i_config_positive_limit_switch_enabling_polarity(polarity_config_positive_limit_switch_enabling_polarity),
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set_monitoring_direction(should_reset_direction),
@@ -189,222 +189,227 @@ module Top_V1_1(
         .o_is_triggered(axis_limit_triggerd[`AXIS_THREE])
     );
 
-    wire cross_axis_command_parsed;
-    wire single_axis_command_parsed;
-    wire [7:0] bufferring_command_bits;
+    wire is_indicator;
+    wire is_motion;
+    wire [`AXIS_NUMBER - 1:0] bufferring_axis_no_mask;
+    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] indicator_bits;
+    wire [`MOTION_COMMAND_BIT_WIDTH - 1:0] motion_bits;
 
     Motion_Command_Byte_By_Byte_Parser_V1_1 parser (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
         .i_instruction_ready(dispatched_motion_command_flag),
         .i_instruction_bits(dispatched_spi_message),
-        .o_is_cross_axis_command(cross_axis_command_parsed),
-        .o_is_single_axis_command(single_axis_command_parsed),
-        .o_command_bits(bufferring_command_bits)
+        .o_axis_mask(bufferring_axis_no_mask),
+        .o_is_indicator(is_indicator),
+        .o_indicator_bits(indicator_bits),
+        .o_is_motion(is_motion),
+        .o_motion_bits(motion_bits)
     );
 
-    wire read_cross_axis_command;
-    wire has_read_cross_axis_command;
-    wire [8 * (`CROSS_AXIS_COMMAND_SIZE_IN_BYTES) - 1: 0] read_cross_axis_command_bits;
-    wire has_no_next_command;
+    wire initialize_speed;
+    wire [1:0] axis1_next_motion;
+    wire [`AXIS_NUMBER - 1:0] switch_to_next;
+    wire [`AXIS_NUMBER - 1:0] next_motion_valid;
 
-    Cross_Axis_Command_Buffer_V1_1 cross_axis_command_buffer (
+    Motion_Buffer_V1_1 axis1_motion_buffer (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_data_ready(cross_axis_command_parsed),
-        .i_data_bits(bufferring_command_bits),
-        .i_read_enable(read_cross_axis_command),
-        .o_command_ready(has_read_cross_axis_command),
-        .o_command_bits(read_cross_axis_command_bits),
-        .o_empty(has_no_next_command)
-    );
+        .o_empty(),
 
-    wire cross_axis_command_decoded;
-    wire [7:0] decoded_command_no;
-    wire [31:0] decoded_motion_time;
+        .i_indicator_ready(is_indicator & bufferring_axis_no_mask[`AXIS_ONE]),
+        .i_indicator_bits(indicator_bits),
+        .i_motion_ready(is_motion & bufferring_axis_no_mask[`AXIS_ONE]),
+        .i_motion_bits(motion_bits),
 
-    Cross_Axis_Motion_Command_Decoder_V1_1 cross_axis_command_decoder (
-        .i_sys_clock(sys_clock),
-        .i_instruction_ready(has_read_cross_axis_command),
-        .i_instruction_bits(read_cross_axis_command_bits),
-        .o_ready(cross_axis_command_decoded),
-        .o_command_no(decoded_command_no),
-        .o_motion_time(decoded_motion_time)
-    );
-
-    wire read_single_axis_command;
-    wire has_read_single_axis_command;
-    wire [8 * (`MAX_MOTION_COMMAND_SIZE) - 1: 0] read_single_axis_command_bits;
-
-    Single_Axis_Command_Buffer_V1_1 single_axis_motion_command_buffer (
-        .i_sys_clock(sys_clock),
-        .i_reset(reset),
-        .i_data_ready(single_axis_command_parsed),
-        .i_data_bits(bufferring_command_bits),
-        .i_read_enable(read_single_axis_command),
-        .o_command_ready(has_read_single_axis_command),
-        .o_command_bits(read_single_axis_command_bits)
-    );
-
-    wire speed_change;
-    wire [1:0] speed_change_axis_no;
-    wire speed_change_direction;
-    wire speed_changed;
-    wire should_stop;
-    wire [17:0] reciprocal_of_speed;
-    wire [`AXIS_NUMBER - 1:0] axis_stopped;
-    wire [8:0] axis1_speed_level;
-    wire [8:0] axis2_speed_level;
-    wire [8:0] axis3_speed_level;
-
-    Speed_Controller_V1_1 speed_controller (
-        .i_sys_clock(sys_clock),
-        .i_reset(reset),
         .i_start(motion_start),
-        .i_save_speed(set_speed),
-        .i_save_axis_no(set_speed_axis_no),
-        .i_speed_level(set_speed_level),
-        .i_reciprocal_of_speed(set_speed_reciprocal),
-        .i_change_speed(speed_change),
-        .i_change_axis_no(speed_change_axis_no),
-        .i_increase_or_decrease(speed_change_direction),
-        .o_speed_changed(speed_changed),
-        .o_should_stop(should_stop),
-        .o_reciprocal_of_speed(reciprocal_of_speed),
-        .o_axis_stopped(axis_stopped),
-        .o_axis1_speed_level(axis1_speed_level),
-        .o_axis2_speed_level(axis2_speed_level),
-        .o_axis3_speed_level(axis3_speed_level)
+
+        .o_next_motion_valid(next_motion_valid[`AXIS_ONE]),
+        .o_next_motion(axis1_next_motion),
+        .i_read_next(initialize_speed || switch_to_next[`AXIS_ONE])
     );
 
-    wire should_calculate;
-    wire calculate_time_overflows;
-    wire [31:0] calculate_time;
-    wire [8 * (`MAX_MOTION_COMMAND_SIZE) - 1: 0] calculate_motion_command;
-    wire [`AXIS_NUMBER - 1:0] enable_pulses;
+    wire [1:0] axis2_next_motion;
 
-    wire [7:0] command_no_under_execution;
+    Motion_Buffer_V1_1 axis2_motion_buffer (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .o_empty(),
+
+        .i_indicator_ready(is_indicator & bufferring_axis_no_mask[`AXIS_TWO]),
+        .i_indicator_bits(indicator_bits),
+        .i_motion_ready(is_motion & bufferring_axis_no_mask[`AXIS_TWO]),
+        .i_motion_bits(motion_bits),
+
+        .i_start(motion_start),
+
+        .o_next_motion_valid(next_motion_valid[`AXIS_TWO]),
+        .o_next_motion(axis2_next_motion),
+        .i_read_next(initialize_speed || switch_to_next[`AXIS_TWO])
+    );
+
+    wire [1:0] axis3_next_motion;
+
+    Motion_Buffer_V1_1 axis3_motion_buffer (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .o_empty(),
+
+        .i_indicator_ready(is_indicator & bufferring_axis_no_mask[`AXIS_THREE]),
+        .i_indicator_bits(indicator_bits),
+        .i_motion_ready(is_motion & bufferring_axis_no_mask[`AXIS_THREE]),
+        .i_motion_bits(motion_bits),
+
+
+        .i_start(motion_start),
+
+        .o_next_motion_valid(next_motion_valid[`AXIS_THREE]),
+        .o_next_motion(axis3_next_motion),
+        .i_read_next(initialize_speed || switch_to_next[`AXIS_THREE])
+    );
+
+    wire force_stop;
+    wire [`AXIS_NUMBER - 1:0] axis_halted;
+    wire [`AXIS_NUMBER - 1:0] axis_stopped;
     wire [31:0] elapsed_time;
 
-    wire calculated;
-    wire [36:0] calculated_result;
-
-    Central_Controller_V1_1 central_controller (
+    Motion_Director_V1_1 motion_director (
         .i_sys_clock(sys_clock),
-
-        .i_cross_axis_command_buffer_has_next(~has_no_next_command),
-        .o_read_cross_axis_command(read_cross_axis_command),
-        .i_decoded_cross_axis_command_ready(cross_axis_command_decoded),
-        .i_decoded_cross_axis_command_no(decoded_command_no),
-        .i_decoded_cross_axis_motion_time(decoded_motion_time),
-        .i_decoded_cross_axis_axis1_transformation_label(),
-        .i_decoded_cross_axis_axis2_transformation_label(),
-        .i_decoded_cross_axis_axis3_transformation_label(),
-
-        .o_read_axis_motion_command(read_single_axis_command),
-        .i_axis_motion_command_ready(has_read_single_axis_command),
-        .i_axis_motion_command_bits(read_single_axis_command_bits),
-
-        .o_calculate(should_calculate),
-        .o_calculate_time_overflows(calculate_time_overflows),
-        .o_cacluate_time(calculate_time),
-        .o_calculate_motion_command(calculate_motion_command),
-
-        .i_calculated(calculated),
-        .i_calculated_bits(calculated_result),
-
+        .i_is_motion_invalid(~next_motion_valid),
+        .i_limit_triggered(axis_limit_triggerd),
+        .i_axis_halted(axis_halted),
         .i_axis_stopped(axis_stopped),
-        .o_should_change_speed(speed_change),
-        .o_axis_no_to_change_speed_for(speed_change_axis_no),
-        .o_should_increase_speed(speed_change_direction),
-        .i_speed_changed(speed_changed),
-        .i_should_stop_after_change(should_stop),
-        .i_reciprocal_of_speed(reciprocal_of_speed),
 
-        .i_axis_limit_triggered(axis_limit_triggerd),
-        .o_enable_pulses(enable_pulses),
+        .o_is_under_motion(is_under_motion),
+        .o_force_stop(force_stop),
+        .o_initialize(initialize_speed),
 
         .i_reset(reset),
         .i_start(motion_start),
         .i_stop(motion_stop),
 
-        .o_is_under_motion(is_under_motion),
-        .o_command_no_under_execution(command_no_under_execution),
         .o_elapsed_time(elapsed_time)
     );
 
-    wire decoded_is_at_rest;
-    wire [31:0] decoded_resting_position;
-    wire decoded_is_polynomial_3rd_degree;
-    wire [36:0] decoded_a3_polynomial_3rd_degree;
-    wire [36:0] decoded_a2_polynomial_3rd_degree;
-    wire [36:0] decoded_a1_polynomial_3rd_degree;
-    wire [36:0] decoded_a0_polynomial_3rd_degree;
-    wire [31:0] decoded_ending_position_polynomial_3rd_degree;
+    wire [`AXIS_NUMBER - 1:0] axis_next_stopped;
+    wire [`AXIS_NUMBER - 1:0] enable_pulses;
+    wire [17:0] axis1_count_down;
+    wire [17:0] axis2_count_down;
+    wire [17:0] axis3_count_down;
 
-    wire decoded_is_simple_harmonic;
-    wire [36:0] decoded_amplitude_simple_harmonic;
-    wire [21:0] decoded_omega_simple_harmonic;
-    wire [17:0] decoded_phi0_simple_harmonic;
-    wire [36:0] decoded_p0_simple_harmonic;
-    wire [31:0] decoded_ending_position_simple_harmonic;
-
-    Single_Axis_Motion_Command_Decoder_V1_1 single_axis_command_decoder (
+    Pulse_Counting_Down_V1_1 axis1_counting_down (
         .i_sys_clock(sys_clock),
-        .i_instruction_ready(should_calculate),
-        .i_instruction_bits(calculate_motion_command),
-
-        .o_is_at_rest(decoded_is_at_rest),
-        .o_resting_position(decoded_resting_position),
-
-        .o_is_polynomial_3rd_degree(decoded_is_polynomial_3rd_degree),
-        .o_a3_polynomial_3rd_degree(decoded_a3_polynomial_3rd_degree),
-        .o_a2_polynomial_3rd_degree(decoded_a2_polynomial_3rd_degree),
-        .o_a1_polynomial_3rd_degree(decoded_a1_polynomial_3rd_degree),
-        .o_a0_polynomial_3rd_degree(decoded_a0_polynomial_3rd_degree),
-        .o_ending_position_polynomial_3rd_degree(decoded_ending_position_polynomial_3rd_degree),
-
-        .o_is_simple_harmonic(decoded_is_simple_harmonic),
-        .o_amplitude_simple_harmonic(decoded_amplitude_simple_harmonic),
-        .o_omega_simple_harmonic(decoded_omega_simple_harmonic),
-        .o_phi0_simple_harmonic(decoded_phi0_simple_harmonic),
-        .o_p0_simple_harmonic(decoded_p0_simple_harmonic),
-        .o_ending_position_simple_harmonic(decoded_ending_position_simple_harmonic)
+        .i_is_under_motion(is_under_motion),
+        .i_axis_halted(axis_halted[`AXIS_ONE]),
+        .i_next_axis_stopped(axis_next_stopped[`AXIS_ONE]),
+        .i_axis_next_count_down(axis1_count_down),
+        .o_switch_to_next(switch_to_next[`AXIS_ONE]),
+        .o_enable_pulse(enable_pulses[`AXIS_ONE])
     );
 
-    Serialized_Motion_Calculator_V1_1 calculator_instance (
+    Pulse_Counting_Down_V1_1 axis2_counting_down (
         .i_sys_clock(sys_clock),
-        .i_t_overflows(calculate_time_overflows),
-        .i_unsigned_t(calculate_time),
+        .i_is_under_motion(is_under_motion),
+        .i_axis_halted(axis_halted[`AXIS_TWO]),
+        .i_next_axis_stopped(axis_next_stopped[`AXIS_TWO]),
+        .i_axis_next_count_down(axis2_count_down),
+        .o_switch_to_next(switch_to_next[`AXIS_TWO]),
+        .o_enable_pulse(enable_pulses[`AXIS_TWO])
+    );
 
-        .i_transform_coefficient_is_0(1'b0),
-        .i_transform_coefficient_is_1(1'b1),
+    Pulse_Counting_Down_V1_1 axis3_counting_down (
+        .i_sys_clock(sys_clock),
+        .i_is_under_motion(is_under_motion),
+        .i_axis_halted(axis_halted[`AXIS_THREE]),
+        .i_next_axis_stopped(axis_next_stopped[`AXIS_THREE]),
+        .i_axis_next_count_down(axis3_count_down),
+        .o_switch_to_next(switch_to_next[`AXIS_THREE]),
+        .o_enable_pulse(enable_pulses[`AXIS_THREE])
+    );
 
-        .i_is_at_rest(decoded_is_at_rest),
-        .i_resting_position_bits(decoded_resting_position),
+    wire [8:0] axis1_speed_level;
+    wire [8:0] axis2_speed_level;
+    wire [8:0] axis3_speed_level;
 
-        .i_is_3rd_degree_polynomial(decoded_is_polynomial_3rd_degree),
-        .i_a3(decoded_a3_polynomial_3rd_degree),
-        .i_a2(decoded_a2_polynomial_3rd_degree),
-        .i_a1(decoded_a1_polynomial_3rd_degree),
-        .i_a0(decoded_a0_polynomial_3rd_degree),
-        .i_ending_position_3rd_degree_polynomial(decoded_ending_position_polynomial_3rd_degree),
+    Speed_Controller_V1_1 axis1_speed_controller (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .i_start(motion_start),
 
-        .i_is_harmonic(decoded_is_simple_harmonic),
-        .i_amplitude_bits(decoded_amplitude_simple_harmonic),
-        .i_omega_bits(decoded_omega_simple_harmonic),
-        .i_phi0_bits(decoded_phi0_simple_harmonic),
-        .i_p0_bits(decoded_p0_simple_harmonic),
-        .i_ending_position_harmonic(decoded_ending_position_simple_harmonic),
+        .i_save_speed(set_speed && set_speed_axis_mask[`AXIS_ONE]),
+        .i_speed_level(set_speed_level),
+        .i_reciprocal_of_speed(set_speed_reciprocal),
 
-        .o_calculated(calculated),
-        .o_result(calculated_result)
+        .i_is_under_motion(is_under_motion),
+        .i_force_stop(force_stop),
+        .i_initialize(initialize_speed),
+        .i_limit_triggered(axis_limit_triggerd[`AXIS_ONE]),
+        .i_switch_to_next(switch_to_next[`AXIS_ONE]),
+        .i_axis_next_motion_valid(next_motion_valid[`AXIS_ONE]),
+        .i_axis_next_motion(axis1_next_motion),
+
+        .o_axis_next_count_down(axis1_count_down),
+        .o_axis_halted(axis_halted[`AXIS_ONE]),
+        .o_axis_stopped(axis_stopped[`AXIS_ONE]),
+        .o_next_axis_stopped(axis_next_stopped[`AXIS_ONE]),
+
+        .o_axis_speed_level(axis1_speed_level)
+    );
+
+    Speed_Controller_V1_1 axis2_speed_controller (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .i_start(motion_start),
+
+        .i_save_speed(set_speed && set_speed_axis_mask[`AXIS_TWO]),
+        .i_speed_level(set_speed_level),
+        .i_reciprocal_of_speed(set_speed_reciprocal),
+
+        .i_is_under_motion(is_under_motion),
+        .i_force_stop(force_stop),
+        .i_initialize(initialize_speed),
+        .i_limit_triggered(axis_limit_triggerd[`AXIS_TWO]),
+        .i_switch_to_next(switch_to_next[`AXIS_TWO]),
+        .i_axis_next_motion_valid(next_motion_valid[`AXIS_TWO]),
+        .i_axis_next_motion(axis2_next_motion),
+
+        .o_axis_next_count_down(axis2_count_down),
+        .o_axis_halted(axis_halted[`AXIS_TWO]),
+        .o_axis_stopped(axis_stopped[`AXIS_TWO]),
+        .o_next_axis_stopped(axis_next_stopped[`AXIS_TWO]),
+
+        .o_axis_speed_level(axis2_speed_level)
+    );
+
+    Speed_Controller_V1_1 axis3_speed_controller (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .i_start(motion_start),
+
+        .i_save_speed(set_speed && set_speed_axis_mask[`AXIS_THREE]),
+        .i_speed_level(set_speed_level),
+        .i_reciprocal_of_speed(set_speed_reciprocal),
+
+        .i_is_under_motion(is_under_motion),
+        .i_force_stop(force_stop),
+        .i_initialize(initialize_speed),
+        .i_limit_triggered(axis_limit_triggerd[`AXIS_THREE]),
+        .i_switch_to_next(switch_to_next[`AXIS_THREE]),
+        .i_axis_next_motion_valid(next_motion_valid[`AXIS_THREE]),
+        .i_axis_next_motion(axis3_next_motion),
+
+        .o_axis_next_count_down(axis3_count_down),
+        .o_axis_halted(axis_halted[`AXIS_THREE]),
+        .o_axis_stopped(axis_stopped[`AXIS_THREE]),
+        .o_next_axis_stopped(axis_next_stopped[`AXIS_THREE]),
+
+        .o_axis_speed_level(axis3_speed_level)
     );
 
     Direction_Controller_V1_1 direction_controller (
         .i_sys_clock(sys_clock),
         .i_polarity_config(polarity_config),
-        .i_polarity_config_axis_no(polarity_config_axis_no),
+        .i_polarity_config_axis_mask(polarity_config_axis_mask),
         .i_polarity_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
         .i_set_direction(should_reset_direction),
         .i_direction_mask(direction_reset_mask),
@@ -413,7 +418,7 @@ module Top_V1_1(
 
     Simple_Pulse_Issuer_V1_1 axis1_pulse_issuer (
         .i_sys_clock(sys_clock),
-        .i_config(polarity_config && polarity_config_axis_no == `AXIS_ONE),
+        .i_config(polarity_config && polarity_config_axis_mask[`AXIS_ONE]),
         .i_config_pulse_width_bits(polarity_config_pulse_width),
         .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
         .i_reset(reset),
@@ -423,7 +428,7 @@ module Top_V1_1(
 
     Simple_Pulse_Issuer_V1_1 axis2_pulse_issuer (
         .i_sys_clock(sys_clock),
-        .i_config(polarity_config && polarity_config_axis_no == `AXIS_TWO),
+        .i_config(polarity_config && polarity_config_axis_mask[`AXIS_TWO]),
         .i_config_pulse_width_bits(polarity_config_pulse_width),
         .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
         .i_reset(reset),
@@ -433,7 +438,7 @@ module Top_V1_1(
 
     Simple_Pulse_Issuer_V1_1 axis3_pulse_issuer (
         .i_sys_clock(sys_clock),
-        .i_config(polarity_config && polarity_config_axis_no == `AXIS_THREE),
+        .i_config(polarity_config && polarity_config_axis_mask[`AXIS_THREE]),
         .i_config_pulse_width_bits(polarity_config_pulse_width),
         .i_config_pulse_enabling_voltage_polarity(polarity_config_pulse_enabling_voltage_polarity),
         .i_reset(reset),
@@ -451,21 +456,21 @@ module Top_V1_1(
         end else if (motion_state_query) begin
             case (motion_state_query_axis_no)
                 0: begin
-                    reply_data_bits <= { command_no_under_execution, { is_under_motion, 4'd0, axis_limit_triggerd }, 16'd0,
+                    reply_data_bits <= { 8'd0, { is_under_motion, 4'd0, axis_limit_triggerd }, 16'd0,
                         elapsed_time };
                 end
                 1: begin
                     reply_data_bits <= { 32'd0,
                         { axis_limit_triggerd[`AXIS_ONE], 7'd0 }, {15'd0, axis1_speed_level} };
                 end
-                // 2: begin
-                //     reply_data_bits <= { 32'd0,
-                //         { axis_limit_triggerd[`AXIS_TWO], 7'd0 }, 24'd0 };
-                // end
-                // 3: begin
-                //     reply_data_bits <= { 32'd0,
-                //         { axis_limit_triggerd[`AXIS_THREE], 7'd0 }, 24'd0 };
-                // end
+                2: begin
+                    reply_data_bits <= { 32'd0,
+                        { axis_limit_triggerd[`AXIS_TWO], 7'd0 }, {15'd0, axis2_speed_level} };
+                end
+                3: begin
+                    reply_data_bits <= { 32'd0,
+                        { axis_limit_triggerd[`AXIS_THREE], 7'd0 }, {15'd0, axis3_speed_level} };
+                end
             endcase
         end
     end

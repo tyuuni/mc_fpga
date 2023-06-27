@@ -16,8 +16,8 @@ CoreRevision=4.9
 ModuleName=Multiplier_Unsigned_36x36
 SourceFormat=Verilog HDL
 ParameterFileVersion=1.0
-Date=03/25/2023
-Time=12:22:41
+Date=06/19/2023
+Time=17:39:55
 
 [Parameters]
 Verilog=1
@@ -37,8 +37,8 @@ pmi_datap_width=72
 pmi_signa=Unsigned
 pmi_signb=Unsigned
 pmi_additional_pipeline=0
-pmi_input_reg=No
-pmi_output_reg=No
+pmi_input_reg=Yes
+pmi_output_reg=Yes
 
 [Command]
-cmd_line= -w -n Multiplier_Unsigned_36x36 -lang verilog -synth synplify -bus_exp 7 -bb -arch xo2c00 -type dspmult -simple_portname -pfu_mult -widtha 36 -widthb 36 -widthp 72 -PL_stages 0
+cmd_line= -w -n Multiplier_Unsigned_36x36 -lang verilog -synth synplify -bus_exp 7 -bb -arch xo2c00 -type dspmult -simple_portname -pfu_mult -widtha 36 -widthb 36 -widthp 72 -PL_stages 0 -input_reg -output_reg -clk0 -ce0 -rst0

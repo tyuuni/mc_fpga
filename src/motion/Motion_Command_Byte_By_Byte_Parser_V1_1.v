@@ -1,6 +1,6 @@
+`include "../include/config.vh"
 `include "./config.vh"
 
-// TODO: 压缩存储
 module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     input i_sys_clock,
 
@@ -9,80 +9,96 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     input i_instruction_ready,
     input [7:0] i_instruction_bits,
 
-    output o_is_cross_axis_command,
-    output o_is_single_axis_command,
-    output [7:0] o_command_bits
+    output [`AXIS_NUMBER - 1:0] o_axis_mask,
+    output o_is_indicator,
+    output [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] o_indicator_bits,
+    output o_is_motion,
+    output [`MOTION_COMMAND_BIT_WIDTH - 1:0] o_motion_bits
 );
 
-    localparam IDLE_STATE = 2'b00;
-    localparam BUFFERING_CROSS_COMMAND_STATE = 2'b01;
-    localparam AWAITING_SINGLE_AXIS_BUFFERING_STATE = 2'b10;
-    localparam BUFFERING_SINGLE_AXIS_STATE = 2'b11;
-
-    reg [7:0] instruction_bits;
-
-    assign o_command_bits = instruction_bits;
-
+    localparam STATE_IDLE = 0;
+    localparam STATE_PARSING_INDICATOR = 1;
+    localparam STATE_PARSING_MOTION = 2;
     reg [1:0] state;
-    reg [$clog2(`MAX_MOTION_COMMAND_SIZE):0] buffered_count;
-    reg single_axis_data_selected;
-    reg cross_axis_selected;
-    wire [$clog2(`MAX_MOTION_COMMAND_SIZE):0] next_count;
 
-    assign o_is_cross_axis_command = cross_axis_selected;
-    assign o_is_single_axis_command = single_axis_data_selected;
-    assign next_count = buffered_count + 1;
+    reg is_indicator;
+    assign o_is_indicator = is_indicator;
+    reg is_motion;
+    assign o_is_motion = is_motion;
+
+    reg [`AXIS_NUMBER - 1:0] axis_mask;
+    assign o_axis_mask = axis_mask;
+
+    reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] buffered_bits;
+    assign o_indicator_bits = buffered_bits[`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0];
+    assign o_motion_bits = buffered_bits;
+
+    reg [1:0] buffered_count;
+    wire [1:0] next_count = buffered_count + 1;
 
     always @(posedge i_sys_clock) begin
-        if (i_instruction_ready) begin
-            instruction_bits <= i_instruction_bits;
+        if (is_indicator) begin
+            is_indicator <= 0;
+        end
+        if (is_motion) begin
+            is_motion <= 0;
         end
         if (i_reset) begin
-            state <= IDLE_STATE;
-            buffered_count <= 0;
-            cross_axis_selected <= 1'b0;
-            single_axis_data_selected <= 1'b0;
+            state <= STATE_IDLE;
         end
         case (state)
-            IDLE_STATE: begin
-                if (i_instruction_ready && i_instruction_bits == `BUFFERRING_CROSS_AXIS_COMMAND_LABEL) begin
-                    state <= BUFFERING_CROSS_COMMAND_STATE;
-                    buffered_count <= 0;
-                    cross_axis_selected <= 1'b0;
-                end
-            end
-            BUFFERING_CROSS_COMMAND_STATE: begin
+            STATE_IDLE: begin
                 if (i_instruction_ready) begin
-                    cross_axis_selected <= 1'b1;
-                    buffered_count <= next_count;
-                    if (next_count == `CROSS_AXIS_COMMAND_SIZE_IN_BYTES) begin
-                        state <= AWAITING_SINGLE_AXIS_BUFFERING_STATE;
-                    end
-                end else begin
-                    cross_axis_selected <= 1'b0;
-                end
-            end
-            AWAITING_SINGLE_AXIS_BUFFERING_STATE: begin
-                cross_axis_selected <= 1'b0;
-                single_axis_data_selected <= 1'b0;
-                if (i_instruction_ready) begin
-                    if (i_instruction_bits == `BUFFERRING_SINGLE_AXIS_COMMAND_LABEL) begin
-                        state <= BUFFERING_SINGLE_AXIS_STATE;
+                    if (i_instruction_bits == `BUFFER_INDICATOR_LABEL) begin
+                        state <= STATE_PARSING_INDICATOR;
                         buffered_count <= 0;
-                    end else if (i_instruction_bits == `FINISH_BUFFERRING_COMMAND_LABEL) begin
-                        state <= IDLE_STATE;
+                    end
+                    if (i_instruction_bits == `BUFFER_MOTION_LABEL) begin
+                        state <= STATE_PARSING_MOTION;
+                        buffered_count <= 0;
                     end
                 end
             end
-            BUFFERING_SINGLE_AXIS_STATE: begin
+            STATE_PARSING_INDICATOR: begin
                 if (i_instruction_ready) begin
                     buffered_count <= next_count;
-                    single_axis_data_selected <= 1'b1;
-                    if (next_count == `MAX_MOTION_COMMAND_SIZE) begin
-                        state <= AWAITING_SINGLE_AXIS_BUFFERING_STATE;
-                    end
-                end else begin
-                    single_axis_data_selected <= 1'b0;
+                    case (buffered_count)
+                        0:begin
+                            buffered_bits[8] <= i_instruction_bits[0];
+                            if (i_instruction_bits[7:6] == `AXIS_ONE) begin
+                                axis_mask <= `MASK_AXIS_ONE;
+                            end
+                            if (i_instruction_bits[7:6] == `AXIS_TWO) begin
+                                axis_mask <= `MASK_AXIS_TWO;
+                            end
+                            if (i_instruction_bits[7:6] == `AXIS_THREE) begin
+                                axis_mask <= `MASK_AXIS_THREE;
+                            end
+                        end
+                        1:begin
+                            buffered_bits[7:0] <= i_instruction_bits;
+                            is_indicator <= 1;
+                            state <= STATE_IDLE;
+                        end
+                    endcase
+                end
+            end
+            STATE_PARSING_MOTION: begin
+                if (i_instruction_ready) begin
+                    buffered_count <= next_count;
+                    case (buffered_count)
+                        0:begin
+                            buffered_bits[17:16] <= i_instruction_bits[1:0];
+                        end
+                        1:begin
+                            buffered_bits[15:8] <= i_instruction_bits;
+                        end
+                        2:begin
+                            buffered_bits[7:0] <= i_instruction_bits;
+                            is_motion <= 1;
+                            state <= STATE_IDLE;
+                        end
+                    endcase
                 end
             end
         endcase

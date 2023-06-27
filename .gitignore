@@ -12,6 +12,7 @@ transcript
 MotionControl.ccl
 
 src/ip/*.edn
+src/ip/*.cst
 src/ip/*.naf
 src/ip/*.sort
 src/ip/*.srp

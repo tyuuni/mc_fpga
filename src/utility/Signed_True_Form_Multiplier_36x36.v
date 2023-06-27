@@ -10,13 +10,17 @@
 */
 
 module Signed_True_Form_Multiplier_36x36(
+    input i_sys_clock,
     input [36:0] i_mulplier,
     input [36:0] i_multiplicand,
     output [72:0] o_product
 );
     assign o_product[72] = i_mulplier[36] ^ i_multiplicand[36];
 
-    Multiplier_Unsigned_36x36 multiplier (
+    Multiplier_Unsigned_36x36 _instance (
+        .Clock(i_sys_clock),
+        .ClkEn(1'b1),
+        .Aclr(1'b0),
         .DataA(i_mulplier[35:0]),
         .DataB(i_multiplicand[35:0]),
         .Result(o_product[71:0])

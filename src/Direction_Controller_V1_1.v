@@ -3,7 +3,7 @@
 module Direction_Controller_V1_1 (
     input i_sys_clock,
     input i_polarity_config,
-    inout [1:0] i_polarity_config_axis_no,
+    inout [`AXIS_NUMBER - 1:0] i_polarity_config_axis_mask,
     input i_polarity_config_positive_direction_voltage_polarity,
     input i_set_direction,
     input [`AXIS_NUMBER - 1:0] i_direction_mask,
@@ -15,11 +15,13 @@ module Direction_Controller_V1_1 (
 
     always @(posedge i_sys_clock) begin
         if (i_polarity_config) begin
-            if (i_polarity_config_axis_no == `AXIS_ONE) begin
+            if (i_polarity_config_axis_mask[`AXIS_ONE]) begin
                 positive_directions_polarity[`AXIS_ONE] <= i_polarity_config_positive_direction_voltage_polarity;
-            end else if (i_polarity_config_axis_no == `AXIS_TWO) begin
+            end
+            if (i_polarity_config_axis_mask[`AXIS_TWO]) begin
                 positive_directions_polarity[`AXIS_TWO] <= i_polarity_config_positive_direction_voltage_polarity;
-            end else begin
+            end
+            if (i_polarity_config_axis_mask[`AXIS_THREE]) begin
                 positive_directions_polarity[`AXIS_THREE] <= i_polarity_config_positive_direction_voltage_polarity;
             end
         end
