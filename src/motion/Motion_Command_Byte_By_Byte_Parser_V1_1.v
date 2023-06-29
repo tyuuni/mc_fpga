@@ -67,11 +67,9 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
                             buffered_bits[8] <= i_instruction_bits[0];
                             if (i_instruction_bits[7:6] == `AXIS_ONE) begin
                                 axis_mask <= `MASK_AXIS_ONE;
-                            end
-                            if (i_instruction_bits[7:6] == `AXIS_TWO) begin
+                            end else if (i_instruction_bits[7:6] == `AXIS_TWO) begin
                                 axis_mask <= `MASK_AXIS_TWO;
-                            end
-                            if (i_instruction_bits[7:6] == `AXIS_THREE) begin
+                            end else if (i_instruction_bits[7:6] == `AXIS_THREE) begin
                                 axis_mask <= `MASK_AXIS_THREE;
                             end
                         end

@@ -28,6 +28,20 @@ module Speed_Controller_V1_1 (
 
     reg [8:0] current_speed_level;
     reg [8:0] next_speed_level;
+    wire [8:0] next_speed_level_plus_one;
+    wire [8:0] next_speed_level_minus_one;
+
+    Adder adder (
+        .DataA(next_speed_level),
+        .DataB(9'd1),
+        .Result(next_speed_level_plus_one)
+    );
+
+    Adder subtractor (
+        .DataA(next_speed_level),
+        .DataB(9'h1ff),
+        .Result(next_speed_level_minus_one)
+    );
 
     assign o_axis_speed_level = current_speed_level;
 
@@ -61,10 +75,10 @@ module Speed_Controller_V1_1 (
             current_speed_level <= next_speed_level;
             current_axis_stopped <= next_axis_stopped;
             if (i_limit_triggered || i_force_stop) begin
-                if (next_axis_stopped == MIN_SPEED_LEVEL) begin
+                if (next_speed_level == MIN_SPEED_LEVEL) begin
                     next_axis_stopped <= 1;
                 end else begin
-                    next_speed_level <= next_speed_level - 1;
+                    next_speed_level <= next_speed_level_minus_one;
                 end
             end else if (i_axis_next_motion_valid) begin // 没有下个命令则保持
                 case (i_axis_next_motion)
@@ -72,13 +86,13 @@ module Speed_Controller_V1_1 (
                         // do nothing
                     end
                     INCREASE_SPEED: begin
-                        if (current_speed_level == MAX_SPEED_LEVEL) begin
+                        if (next_speed_level == MAX_SPEED_LEVEL) begin
                         end else begin
                             if (next_axis_stopped) begin
                                 next_axis_stopped <= 0;
                                 next_speed_level <= MIN_SPEED_LEVEL;
                             end else begin
-                                next_speed_level <= next_speed_level + 1;
+                                next_speed_level <= next_speed_level_plus_one;
                             end
                         end
                     end
@@ -86,7 +100,7 @@ module Speed_Controller_V1_1 (
                         if (next_speed_level == MIN_SPEED_LEVEL) begin
                             next_axis_stopped <= 1;
                         end else begin
-                            next_speed_level <= next_speed_level - 1;
+                            next_speed_level <= next_speed_level_minus_one;
                         end
                     end
                 endcase

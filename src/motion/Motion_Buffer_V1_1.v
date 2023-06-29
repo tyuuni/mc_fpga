@@ -24,9 +24,9 @@ module Motion_Buffer_V1_1 (
     reg has_read_indicator;
     reg current_indicator_valid;
     reg next_indicator_valid;
-    reg [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] indicator[CURRENT:NEXT];
-
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] current_indicator_minus_one = indicator[CURRENT] - 1;
+    reg [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] current_indicator;
+    reg [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] next_indicator;
+    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] current_indicator_minus_one = current_indicator - 1;
 
     reg read_motion;
     reg has_read_motion;
@@ -73,10 +73,10 @@ module Motion_Buffer_V1_1 (
         if (at_work) begin
             if (has_read_indicator) begin
                 if (!current_indicator_valid) begin
-                    indicator[CURRENT] <= read_indicator_bits;
+                    current_indicator <= read_indicator_bits;
                     current_indicator_valid <= 1;
                 end else begin
-                    indicator[NEXT] <= read_indicator_bits;
+                    next_indicator <= read_indicator_bits;
                     next_indicator_valid <= 1;
                 end
             end else begin
@@ -95,13 +95,13 @@ module Motion_Buffer_V1_1 (
                 end
                 if (current_indicator_minus_one == 0) begin
                     if (next_indicator_valid) begin
-                        indicator[CURRENT] <= indicator[NEXT];
+                        current_indicator <= next_indicator;
                         next_indicator_valid <= 0;
                     end else begin
                         current_indicator_valid <= 0;
                     end
                 end else begin
-                    indicator[CURRENT] <= current_indicator_minus_one;
+                    current_indicator <= current_indicator_minus_one;
                 end
             end else begin
                 if (!read_motion && !next_motion_valid) begin

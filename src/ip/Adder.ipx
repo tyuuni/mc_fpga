@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DiamondModule name="Adder" module="Adder" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 06 27 15:35:24.420" version="3.5" type="Module" synthesis="synplify" source_format="Verilog">
+  <Package>
+		<File name="Adder.lpc" type="lpc" modified="2023 06 27 15:35:23.000"/>
+		<File name="Adder.v" type="top_level_verilog" modified="2023 06 27 15:35:23.000"/>
+		<File name="Adder_tmpl.v" type="template_verilog" modified="2023 06 27 15:35:23.000"/>
+		<File name="tb_Adder_tmpl.v" type="testbench_verilog" modified="2023 06 27 15:35:23.000"/>
+  </Package>
+</DiamondModule>

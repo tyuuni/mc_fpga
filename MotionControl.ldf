@@ -15,6 +15,9 @@
         <Source name="src/ip/Multiplier_Unsigned_36x36.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>
+        <Source name="src/ip/Adder.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
         <Source name="src/ip/Adder_Substractor_Unsigned_64Bit.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>

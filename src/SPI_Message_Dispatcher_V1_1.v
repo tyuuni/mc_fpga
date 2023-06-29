@@ -9,51 +9,62 @@ module SPI_Message_Dispatcher_V1_1 (
     output o_is_motion_command,
     output [7:0] o_data_bits
 );
-    reg is_valid;
     reg [7:0] data_bits;
 
     localparam DISTINGUISHING_BIT = 7;
 
-    localparam IDLE_STATE = 2'b00;
-    localparam DISPATCHING_TOP_LEVEL_CMD_STATE = 2'b10;
-    localparam DISPATCHING_MOTION_BUFFERRING_CMD_STATE = 2'b11;
+    reg [8:0] count;
+    wire [8:0] next_count;
 
-    reg [1:0] state;
-    reg [$clog2(`SPI_DISPATCHING_MOTION_COMMAND_BYTE_COUNT):0] count;
-    wire [$clog2(`SPI_DISPATCHING_MOTION_COMMAND_BYTE_COUNT):0] next_count = count + 1;
+    Adder adder (
+        .DataA(count),
+        .DataB(9'h1ff),
+        .Result(next_count)
+    );
 
-    assign o_is_top_level_command = is_valid && state == DISPATCHING_TOP_LEVEL_CMD_STATE;
-    assign o_is_motion_command = is_valid && state == DISPATCHING_MOTION_BUFFERRING_CMD_STATE;
+    reg is_top_level_command;
+    assign o_is_top_level_command = is_top_level_command;
+    reg is_motion_command;
+    assign o_is_motion_command = is_motion_command;
     assign o_data_bits = data_bits;
 
+    reg is_dispatching;
+    reg is_dispatching_top_level_command;
+
     initial begin
-        state <= IDLE_STATE;
-        count <= 0;
+        is_dispatching <= 0;
     end
 
     always @(posedge i_sys_clock) begin
-        is_valid <= i_data_ready;
-        data_bits <= i_data_bits;
+        if (i_data_ready) begin
+            data_bits <= i_data_bits;
+        end
     end
 
     always @(posedge i_sys_clock) begin
-        if (state == IDLE_STATE
-            || (state == DISPATCHING_TOP_LEVEL_CMD_STATE && next_count == `SPI_DISPATCHING_TOP_LEVEL_COMMAND_BYTE_COUNT)
-            || (state == DISPATCHING_MOTION_BUFFERRING_CMD_STATE && next_count == `SPI_DISPATCHING_MOTION_COMMAND_BYTE_COUNT)) begin
-            count <= 0;
-            if (i_data_ready) begin
-                if (i_data_bits[DISTINGUISHING_BIT]) begin
-                    state <= DISPATCHING_MOTION_BUFFERRING_CMD_STATE;
-                end else begin
-                    state <= DISPATCHING_TOP_LEVEL_CMD_STATE;
+        if (i_data_ready) begin
+            if (is_dispatching) begin
+                count <= next_count;
+                is_top_level_command <= is_dispatching_top_level_command;
+                is_motion_command <= !is_dispatching_top_level_command;
+                if (count == 1) begin
+                    is_dispatching <= 0;
                 end
             end else begin
-                state <= IDLE_STATE;
+                is_dispatching <= 1;
+                if (i_data_bits[DISTINGUISHING_BIT]) begin
+                    count <= `SPI_DISPATCHING_MOTION_COMMAND_BYTE_COUNT - 1;
+                    is_dispatching_top_level_command <= 0;
+                    is_motion_command <= 1;
+                end else begin
+                    count <= `SPI_DISPATCHING_TOP_LEVEL_COMMAND_BYTE_COUNT - 1;
+                    is_dispatching_top_level_command <= 1;
+                    is_top_level_command <= 1;
+                end
             end
         end else begin
-            if (i_data_ready) begin
-                count <= next_count;
-            end
+            is_top_level_command <= 0;
+            is_motion_command <= 0;
         end
     end
 

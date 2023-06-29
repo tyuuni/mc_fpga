@@ -70,7 +70,7 @@ module Top_V1_1(
 
     Bits_Connector_Byte_To_N_Bytes #(.N(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)) top_level_command_connector(
         .i_sys_clock(sys_clock),
-        .i_reset(reset),
+//        .i_reset(reset),
         .i_data_ready(dispatched_top_level_command_flag),
         .i_data_bits(dispatched_spi_message),
         .o_data_ready(top_level_command_ready),
@@ -226,7 +226,7 @@ module Top_V1_1(
 
         .o_next_motion_valid(next_motion_valid[`AXIS_ONE]),
         .o_next_motion(axis1_next_motion),
-        .i_read_next(initialize_speed || switch_to_next[`AXIS_ONE])
+        .i_read_next(initialize_speed | switch_to_next[`AXIS_ONE])
     );
 
     wire [1:0] axis2_next_motion;
@@ -245,7 +245,7 @@ module Top_V1_1(
 
         .o_next_motion_valid(next_motion_valid[`AXIS_TWO]),
         .o_next_motion(axis2_next_motion),
-        .i_read_next(initialize_speed || switch_to_next[`AXIS_TWO])
+        .i_read_next(initialize_speed | switch_to_next[`AXIS_TWO])
     );
 
     wire [1:0] axis3_next_motion;
@@ -265,17 +265,17 @@ module Top_V1_1(
 
         .o_next_motion_valid(next_motion_valid[`AXIS_THREE]),
         .o_next_motion(axis3_next_motion),
-        .i_read_next(initialize_speed || switch_to_next[`AXIS_THREE])
+        .i_read_next(initialize_speed | switch_to_next[`AXIS_THREE])
     );
 
     wire force_stop;
     wire [`AXIS_NUMBER - 1:0] axis_halted;
     wire [`AXIS_NUMBER - 1:0] axis_stopped;
     wire [31:0] elapsed_time;
+    wire us_elapsed;
 
     Motion_Director_V1_1 motion_director (
         .i_sys_clock(sys_clock),
-        .i_is_motion_invalid(~next_motion_valid),
         .i_limit_triggered(axis_limit_triggerd),
         .i_axis_halted(axis_halted),
         .i_axis_stopped(axis_stopped),
@@ -283,6 +283,7 @@ module Top_V1_1(
         .o_is_under_motion(is_under_motion),
         .o_force_stop(force_stop),
         .o_initialize(initialize_speed),
+        .o_us_elapsed(us_elapsed),
 
         .i_reset(reset),
         .i_start(motion_start),
@@ -303,6 +304,7 @@ module Top_V1_1(
         .i_axis_halted(axis_halted[`AXIS_ONE]),
         .i_next_axis_stopped(axis_next_stopped[`AXIS_ONE]),
         .i_axis_next_count_down(axis1_count_down),
+        .i_us_elapsed(us_elapsed),
         .o_switch_to_next(switch_to_next[`AXIS_ONE]),
         .o_enable_pulse(enable_pulses[`AXIS_ONE])
     );
@@ -313,6 +315,7 @@ module Top_V1_1(
         .i_axis_halted(axis_halted[`AXIS_TWO]),
         .i_next_axis_stopped(axis_next_stopped[`AXIS_TWO]),
         .i_axis_next_count_down(axis2_count_down),
+        .i_us_elapsed(us_elapsed),
         .o_switch_to_next(switch_to_next[`AXIS_TWO]),
         .o_enable_pulse(enable_pulses[`AXIS_TWO])
     );
@@ -323,6 +326,7 @@ module Top_V1_1(
         .i_axis_halted(axis_halted[`AXIS_THREE]),
         .i_next_axis_stopped(axis_next_stopped[`AXIS_THREE]),
         .i_axis_next_count_down(axis3_count_down),
+        .i_us_elapsed(us_elapsed),
         .o_switch_to_next(switch_to_next[`AXIS_THREE]),
         .o_enable_pulse(enable_pulses[`AXIS_THREE])
     );
