@@ -6,7 +6,6 @@ module Pulse_Counting_Down_V1_1 (
     input i_axis_halted,
     input i_next_axis_stopped,
     input [17:0] i_axis_next_count_down,
-    input i_us_elapsed,
 
     output o_switch_to_next,
     output o_enable_pulse
@@ -34,7 +33,7 @@ module Pulse_Counting_Down_V1_1 (
         if (!i_is_under_motion) begin
             axis_count_down <= 1;
         end else begin
-            if (!i_axis_halted && i_us_elapsed) begin
+            if (!i_axis_halted) begin
                 if (axis_count_down == 1) begin
                     switch_to_next <= 1;
                     enable_pulse <= !i_next_axis_stopped;

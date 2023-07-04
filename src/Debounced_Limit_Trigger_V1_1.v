@@ -58,7 +58,7 @@ module Debounced_Limit_Trigger_V1_1 (
         end else begin
             trigger <= { trigger[3:0], sampled_untriggered };
         end
-        if (is_enabled && !o_is_triggered && i_is_under_motion) begin
+        if (is_enabled && i_is_under_motion) begin
             if (trigger == 0) begin
                 o_is_triggered <= 1;
             end

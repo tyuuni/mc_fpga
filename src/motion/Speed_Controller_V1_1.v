@@ -23,7 +23,8 @@ module Speed_Controller_V1_1 (
     output o_axis_stopped,
     output o_next_axis_stopped,
 
-    output [8:0] o_axis_speed_level
+    output [8:0] o_axis_speed_level,
+    output [8:0] o_axis_speed_level_when_limit_triggered
 );
 
     reg [8:0] current_speed_level;
@@ -33,13 +34,13 @@ module Speed_Controller_V1_1 (
 
     Adder adder (
         .DataA(next_speed_level),
-        .DataB(9'd1),
+        .DataB(64'd1),
         .Result(next_speed_level_plus_one)
     );
 
     Adder subtractor (
         .DataA(next_speed_level),
-        .DataB(9'h1ff),
+        .DataB(64'hffffffffffffffff),
         .Result(next_speed_level_minus_one)
     );
 
@@ -62,18 +63,41 @@ module Speed_Controller_V1_1 (
 
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
-            axis_halted <= 0;
-            current_axis_stopped <= 1;
-            next_axis_stopped <= 1;
             current_speed_level <= 0;
+            current_axis_stopped <= 1;
+        end
+        if (i_switch_to_next) begin
+            current_speed_level <= next_speed_level;
+            current_axis_stopped <= next_axis_stopped;
+        end
+    end
+
+    reg speed_recorded;
+    reg [8:0] triggered_speed_level;
+    assign o_axis_speed_level_when_limit_triggered = triggered_speed_level;
+
+    always @(posedge i_sys_clock) begin
+        if (i_start || i_reset) begin
+            speed_recorded <= 0;
+        end
+        if (i_limit_triggered) begin
+            if (!speed_recorded) begin
+                speed_recorded <= 1;
+                triggered_speed_level = current_speed_level;
+            end
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (i_start || i_reset) begin
+            axis_halted <= 0;
+            next_axis_stopped <= 1;
             next_speed_level <= 0;
         end
         if (i_is_under_motion && (i_limit_triggered || i_force_stop) && current_axis_stopped) begin
             axis_halted <= 1;
         end
         if (i_initialize || i_switch_to_next) begin
-            current_speed_level <= next_speed_level;
-            current_axis_stopped <= next_axis_stopped;
             if (i_limit_triggered || i_force_stop) begin
                 if (next_speed_level == MIN_SPEED_LEVEL) begin
                     next_axis_stopped <= 1;

@@ -12,13 +12,15 @@ module Motion_Buffer_V1_1 (
     input [`MOTION_COMMAND_BIT_WIDTH - 1:0] i_motion_bits,
 
     input i_start,
+    input i_stop,
 
     output o_next_motion_valid,
     output [1:0] o_next_motion,
-    input i_read_next
+    input i_read_next,
+
+    output [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] o_current_indicator,
+    output o_next_indicator_valid
 );
-    localparam CURRENT = 1;
-    localparam NEXT = 0;
     reg at_work;
     reg read_indicator;
     reg has_read_indicator;
@@ -28,14 +30,18 @@ module Motion_Buffer_V1_1 (
     reg [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] next_indicator;
     wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] current_indicator_minus_one = current_indicator - 1;
 
+    assign o_next_indicator_valid = next_indicator_valid;
+    assign o_current_indicator = current_indicator;
+
     reg read_motion;
     reg has_read_motion;
     reg current_motion_valid;
     reg next_motion_valid;
-    reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] motion[CURRENT:NEXT];
+    reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] current_motion;
+    reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] next_motion;
 
     assign o_next_motion_valid = current_motion_valid;
-    assign o_next_motion = motion[CURRENT][`MOTION_COMMAND_BIT_WIDTH - 1:`MOTION_COMMAND_BIT_WIDTH - 2];
+    assign o_next_motion = current_motion[`MOTION_COMMAND_BIT_WIDTH - 1:`MOTION_COMMAND_BIT_WIDTH - 2];
 
     wire [`MOTION_COMMAND_BIT_WIDTH - 1:0] read_motion_bits;
     wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] read_indicator_bits;
@@ -54,7 +60,7 @@ module Motion_Buffer_V1_1 (
         end
         has_read_indicator <= read_indicator;
         has_read_motion <= read_motion;
-        if (i_reset) begin
+        if (i_reset || i_stop) begin
             at_work <= 0;
             current_indicator_valid <= 0;
             next_indicator_valid <= 0;
@@ -86,22 +92,12 @@ module Motion_Buffer_V1_1 (
             end
             if (has_read_motion) begin
                 if (!current_motion_valid) begin
-                    motion[CURRENT] <= read_motion_bits;
+                    current_motion <= read_motion_bits;
                     current_motion_valid <= 1;
                     motion_count <= MOTION_NUMBER_PER_READ;
                 end else begin
-                    motion[NEXT] <= read_motion_bits;
+                    next_motion <= read_motion_bits;
                     next_motion_valid <= 1;
-                end
-                if (current_indicator_minus_one == 0) begin
-                    if (next_indicator_valid) begin
-                        current_indicator <= next_indicator;
-                        next_indicator_valid <= 0;
-                    end else begin
-                        current_indicator_valid <= 0;
-                    end
-                end else begin
-                    current_indicator <= current_indicator_minus_one;
                 end
             end else begin
                 if (!read_motion && !next_motion_valid) begin
@@ -114,14 +110,25 @@ module Motion_Buffer_V1_1 (
         if (i_read_next) begin
             if (motion_count_minus_one == 0) begin
                 if (next_motion_valid) begin
-                    motion[CURRENT] <= motion[NEXT];
+                    current_motion <= next_motion;
                     motion_count <= MOTION_NUMBER_PER_READ;
                     next_motion_valid <= 0;
                 end else begin
                     current_motion_valid <= 0;
                 end
+                if (current_indicator_minus_one == 0) begin
+                    if (next_indicator_valid) begin
+                        current_indicator <= next_indicator;
+                        next_indicator_valid <= 0;
+                    end else begin
+                        current_indicator <= 0;
+                        current_indicator_valid <= 0;
+                    end
+                end else begin
+                    current_indicator <= current_indicator_minus_one;
+                end
             end else begin
-                motion[CURRENT] <= { motion[CURRENT][`MOTION_COMMAND_BIT_WIDTH - 3:0], 2'd0 };
+                current_motion <= { current_motion[`MOTION_COMMAND_BIT_WIDTH - 3:0], 2'd0 };
                 motion_count <= motion_count_minus_one;
             end
         end
