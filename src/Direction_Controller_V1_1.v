@@ -8,7 +8,8 @@ module Direction_Controller_V1_1 (
     input i_set_direction,
     input [`AXIS_NUMBER - 1:0] i_direction_mask,
 
-    output [`AXIS_NUMBER - 1:0] o_directions
+    output [`AXIS_NUMBER - 1:0] o_directions,
+    output [`AXIS_NUMBER - 1:0] o_dir_pulse
 );
 
     reg [`AXIS_NUMBER - 1:0] positive_directions_polarity;
@@ -28,7 +29,9 @@ module Direction_Controller_V1_1 (
     end
 
     reg [`AXIS_NUMBER - 1:0] directions;
-    assign o_directions = {
+    assign o_directions = directions;
+
+    assign o_dir_pulse = {
         directions[`AXIS_THREE] ? positive_directions_polarity[`AXIS_THREE] : ~positive_directions_polarity[`AXIS_THREE],
         directions[`AXIS_TWO] ? positive_directions_polarity[`AXIS_TWO] : ~positive_directions_polarity[`AXIS_TWO],
         directions[`AXIS_ONE] ? positive_directions_polarity[`AXIS_ONE] : ~positive_directions_polarity[`AXIS_ONE]

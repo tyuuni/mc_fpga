@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<DiamondModule name="Motion_Buffer" module="Motion_Buffer" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 06 20 13:12:28.343" version="5.8" type="Module" synthesis="synplify" source_format="Verilog HDL">
+<DiamondModule name="Motion_Buffer" module="Motion_Buffer" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 07 05 14:33:49.820" version="5.8" type="Module" synthesis="synplify" source_format="Verilog HDL">
   <Package>
-		<File name="Motion_Buffer.lpc" type="lpc" modified="2023 06 20 13:12:27.000"/>
-		<File name="Motion_Buffer.v" type="top_level_verilog" modified="2023 06 20 13:12:27.000"/>
-		<File name="Motion_Buffer_tmpl.v" type="template_verilog" modified="2023 06 20 13:12:27.000"/>
-		<File name="tb_Motion_Buffer_tmpl.v" type="testbench_verilog" modified="2023 06 20 13:12:27.000"/>
+		<File name="Motion_Buffer.lpc" type="lpc" modified="2023 07 05 14:33:48.000"/>
+		<File name="Motion_Buffer.v" type="top_level_verilog" modified="2023 07 05 14:33:48.000"/>
+		<File name="Motion_Buffer_tmpl.v" type="template_verilog" modified="2023 07 05 14:33:48.000"/>
+		<File name="tb_Motion_Buffer_tmpl.v" type="testbench_verilog" modified="2023 07 05 14:33:48.000"/>
   </Package>
 </DiamondModule>

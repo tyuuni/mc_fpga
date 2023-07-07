@@ -58,8 +58,8 @@ module Speed_Controller_V1_1 (
     assign o_next_axis_stopped = next_axis_stopped;
 
     localparam KEEP_SPEED = 0;
-    localparam INCREASE_SPEED = 1;
-    localparam DECREASE_SPEED = 2;
+    localparam INCREASE_SPEED = 2'b01;
+    localparam DECREASE_SPEED = 2'b11;
 
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
@@ -106,9 +106,6 @@ module Speed_Controller_V1_1 (
                 end
             end else if (i_axis_next_motion_valid) begin // 没有下个命令则保持
                 case (i_axis_next_motion)
-                    KEEP_SPEED: begin
-                        // do nothing
-                    end
                     INCREASE_SPEED: begin
                         if (next_speed_level == MAX_SPEED_LEVEL) begin
                         end else begin

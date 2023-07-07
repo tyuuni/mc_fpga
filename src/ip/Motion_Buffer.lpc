@@ -16,8 +16,8 @@ CoreRevision=5.8
 ModuleName=Motion_Buffer
 SourceFormat=Verilog HDL
 ParameterFileVersion=1.0
-Date=06/20/2023
-Time=13:12:27
+Date=07/06/2023
+Time=15:14:43
 
 [Parameters]
 Verilog=1
@@ -28,9 +28,9 @@ Expression=BusA(0 to 7)
 Order=Big Endian [MSB:LSB]
 IO=0
 FIFOImp=EBR Only
-RDepth=512
+RDepth=1024
 RWidth=18
-WDepth=512
+WDepth=1024
 WWidth=18
 regout=0
 CtrlByRdEn=0
@@ -50,4 +50,4 @@ WDataCount=0
 EnECC=0
 
 [Command]
-cmd_line= -w -n Motion_Buffer -lang verilog -synth synplify -bus_exp 7 -bb -arch xo2c00 -type ebfifo -depth 512 -width 18 -rwidth 18 -no_enable -pe 1 -pf 511
+cmd_line= -w -n Motion_Buffer -lang verilog -synth synplify -bus_exp 7 -bb -arch xo2c00 -type ebfifo -depth 1024 -width 18 -rwidth 18 -no_enable -pe 1 -pf 511

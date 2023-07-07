@@ -3,22 +3,22 @@
 module SPI_Message_Dispatcher_V1_1 (
     input i_sys_clock,
     input i_data_ready,
-    input [7:0] i_data_bits,
+    input [8:0] i_data_bits,
 
     output o_is_top_level_command,
     output o_is_motion_command,
-    output [7:0] o_data_bits
+    output [8:0] o_data_bits
 );
-    reg [7:0] data_bits;
+    reg [8:0] data_bits;
 
-    localparam DISTINGUISHING_BIT = 7;
+    localparam DISTINGUISHING_BIT = 8;
 
-    reg [8:0] count;
-    wire [8:0] next_count;
+    reg [10:0] count;
+    wire [10:0] next_count;
 
     Adder adder (
         .DataA(count),
-        .DataB(9'h1ff),
+        .DataB(64'hffffffffffffffff),
         .Result(next_count)
     );
 
@@ -44,20 +44,21 @@ module SPI_Message_Dispatcher_V1_1 (
     always @(posedge i_sys_clock) begin
         if (i_data_ready) begin
             if (is_dispatching) begin
-                count <= next_count;
                 is_top_level_command <= is_dispatching_top_level_command;
                 is_motion_command <= !is_dispatching_top_level_command;
-                if (count == 1) begin
+                if (count == 0) begin
                     is_dispatching <= 0;
+                end else begin
+                    count <= next_count;
                 end
             end else begin
                 is_dispatching <= 1;
                 if (i_data_bits[DISTINGUISHING_BIT]) begin
-                    count <= `SPI_DISPATCHING_MOTION_COMMAND_BYTE_COUNT - 1;
+                    count <= `SPI_DISPATCHING_MOTION_COMMAND_COUNT - 2;
                     is_dispatching_top_level_command <= 0;
                     is_motion_command <= 1;
                 end else begin
-                    count <= `SPI_DISPATCHING_TOP_LEVEL_COMMAND_BYTE_COUNT - 1;
+                    count <= `SPI_DISPATCHING_TOP_LEVEL_COMMAND_COUNT - 2;
                     is_dispatching_top_level_command <= 1;
                     is_top_level_command <= 1;
                 end

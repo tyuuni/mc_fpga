@@ -35,37 +35,42 @@ module Top_V1_1(
     wire sys_clock;
     PLL __ (.CLKI(i_sys_clock), .CLKOP(sys_clock));
 
-    wire spi_tx_ready;
-    wire [7:0] spi_tx_bits;
-    wire spi_tx_next_bit;
+    wire spi_tx_data_bit;
     wire spi_tx_ack;
-
-    wire [7:0] spi_rx_data_bits;
+    wire spi_rx_data_bit;
     wire spi_rx_data_valid;
 
-    SPI_Slave spi_instance (
-        .i_sys_clock(sys_clock),          // FPGA Clock
-        .o_tx_acknowldged(spi_tx_ack),
-        .i_tx_data_valid(spi_tx_ready),
-        .i_tx_data_bits(spi_tx_bits),
-        .i_tx_data_next_bit(spi_tx_next_bit),
+    SPI_Slave_V1_1 spi_instance (
+        .i_sys_clock(sys_clock),
+        .o_tx_acknowledged(spi_tx_ack),
         .o_rx_data_valid(spi_rx_data_valid),
-        .o_rx_data_bits(spi_rx_data_bits),
+        .o_rx_data_bit(spi_rx_data_bit),
 
         .i_spi_clock(i_spi_clock),
-        .o_spi_miso(o_spi_miso),
         .i_spi_mosi(i_spi_mosi),
         .i_spi_slave_select(i_spi_ss)
     );
 
-    wire [7:0] dispatched_spi_message;
+    localparam SPI_RX_DATA_N_BITS_PER_SEGMENT = 9;
+    wire spi_rx_data_bits_ready;
+    wire [SPI_RX_DATA_N_BITS_PER_SEGMENT - 1:0] spi_rx_data_bits;
+
+    Bit_Connector #(.N(SPI_RX_DATA_N_BITS_PER_SEGMENT)) spi_rx_data_connector (
+        .i_sys_clock(sys_clock),
+        .i_ready(spi_rx_data_valid),
+        .i_bit(spi_rx_data_bit),
+        .o_ready(spi_rx_data_bits_ready),
+        .o_bits(spi_rx_data_bits)
+    );
+
+    wire [8:0] dispatched_spi_message;
 
     wire dispatched_top_level_command_flag;
     wire dispatched_motion_command_flag;
 
     SPI_Message_Dispatcher_V1_1 spi_message_dispatcher (
         .i_sys_clock(sys_clock),
-        .i_data_ready(spi_rx_data_valid),
+        .i_data_ready(spi_rx_data_bits_ready),
         .i_data_bits(spi_rx_data_bits),
         .o_is_motion_command(dispatched_motion_command_flag),
         .o_is_top_level_command(dispatched_top_level_command_flag),
@@ -74,17 +79,16 @@ module Top_V1_1(
 
     wire top_level_command_ready;
     wire [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] top_level_command_bits;
+
+    Bits_Connector #(.BASE(9), .N(8)) top_level_command_connector (
+       .i_sys_clock(sys_clock),
+       .i_ready(dispatched_top_level_command_flag),
+       .i_bits(dispatched_spi_message),
+       .o_ready(top_level_command_ready),
+       .o_bits(top_level_command_bits)
+   );
+
     wire reset;
-
-    Bits_Connector_Byte_To_N_Bytes #(.N(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)) top_level_command_connector(
-        .i_sys_clock(sys_clock),
-//        .i_reset(reset),
-        .i_data_ready(dispatched_top_level_command_flag),
-        .i_data_bits(dispatched_spi_message),
-        .o_data_ready(top_level_command_ready),
-        .o_data_bits(top_level_command_bits)
-    );
-
     wire version_query;
 
     wire polarity_config;
@@ -115,7 +119,7 @@ module Top_V1_1(
     Top_Level_Command_Decoder_V1_1 top_level_decoder(
         .i_sys_clock(sys_clock),
         .i_instruction_ready(top_level_command_ready),
-        .i_instruction_bits(top_level_command_bits),
+        .i_instruction_bits(top_level_command_bits[8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:8]),
 
         .o_reset(reset),
         .o_version_query(version_query),
@@ -200,7 +204,6 @@ module Top_V1_1(
     wire is_indicator;
     wire is_motion;
     wire [`AXIS_NUMBER - 1:0] bufferring_axis_no_mask;
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] indicator_bits;
     wire [`MOTION_COMMAND_BIT_WIDTH - 1:0] motion_bits;
 
     Motion_Command_Byte_By_Byte_Parser_V1_1 parser (
@@ -210,7 +213,6 @@ module Top_V1_1(
         .i_instruction_bits(dispatched_spi_message),
         .o_axis_mask(bufferring_axis_no_mask),
         .o_is_indicator(is_indicator),
-        .o_indicator_bits(indicator_bits),
         .o_is_motion(is_motion),
         .o_motion_bits(motion_bits)
     );
@@ -225,10 +227,8 @@ module Top_V1_1(
     Motion_Buffer_V1_1 axis1_motion_buffer (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .o_empty(),
 
         .i_indicator_ready(is_indicator & bufferring_axis_no_mask[`AXIS_ONE]),
-        .i_indicator_bits(indicator_bits),
         .i_motion_ready(is_motion & bufferring_axis_no_mask[`AXIS_ONE]),
         .i_motion_bits(motion_bits),
 
@@ -249,10 +249,8 @@ module Top_V1_1(
     Motion_Buffer_V1_1 axis2_motion_buffer (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .o_empty(),
 
         .i_indicator_ready(is_indicator & bufferring_axis_no_mask[`AXIS_TWO]),
-        .i_indicator_bits(indicator_bits),
         .i_motion_ready(is_motion & bufferring_axis_no_mask[`AXIS_TWO]),
         .i_motion_bits(motion_bits),
 
@@ -273,10 +271,8 @@ module Top_V1_1(
     Motion_Buffer_V1_1 axis3_motion_buffer (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .o_empty(),
 
         .i_indicator_ready(is_indicator & bufferring_axis_no_mask[`AXIS_THREE]),
-        .i_indicator_bits(indicator_bits),
         .i_motion_ready(is_motion & bufferring_axis_no_mask[`AXIS_THREE]),
         .i_motion_bits(motion_bits),
 
@@ -434,6 +430,8 @@ module Top_V1_1(
         .o_axis_speed_level_when_limit_triggered(axis3_speed_level_when_limit_triggered)
     );
 
+    wire [`AXIS_NUMBER - 1:0] directions;
+
     Direction_Controller_V1_1 direction_controller (
         .i_sys_clock(sys_clock),
         .i_polarity_config(polarity_config),
@@ -441,7 +439,8 @@ module Top_V1_1(
         .i_polarity_config_positive_direction_voltage_polarity(polarity_config_positive_direction_voltage_polarity),
         .i_set_direction(should_reset_direction),
         .i_direction_mask(direction_reset_mask),
-        .o_directions({o_axis3_direction, o_axis2_direction, o_axis1_direction})
+        .o_directions(directions),
+        .o_dir_pulse({o_axis3_direction, o_axis2_direction, o_axis1_direction})
     );
 
     Simple_Pulse_Issuer_V1_1 axis1_pulse_issuer (
@@ -474,50 +473,76 @@ module Top_V1_1(
         .o_pulse(o_axis3_pulse)
     );
 
+    wire [31:0] axis1_position;
+    wire [31:0] axis2_position;
+    wire [31:0] axis3_position;
+
+    Pulse_Counter_V1_1 axis1_pulse_counter (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_ONE] ^ directions[`AXIS_ONE])),
+        .i_enable_pulse(enable_pulses[`AXIS_ONE]),
+        .o_count(axis1_position)
+    );
+
+    Pulse_Counter_V1_1 axis2_pulse_counter (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_TWO] ^ directions[`AXIS_TWO])),
+        .i_enable_pulse(enable_pulses[`AXIS_TWO]),
+        .o_count(axis2_position)
+    ); 
+
+    Pulse_Counter_V1_1 axis3_pulse_counter (
+        .i_sys_clock(sys_clock),
+        .i_reset(reset),
+        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_THREE] ^ directions[`AXIS_THREE])),
+        .i_enable_pulse(enable_pulses[`AXIS_THREE]),
+        .o_count(axis3_position)
+    );
+
+
     reg reply_data_ready;
-    reg [63:0] reply_data_bits;
+    reg [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] reply_data_bits;
+
+    assign o_spi_miso = reply_data_bits[8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1];
 
     always @(posedge sys_clock) begin
         reply_data_ready <= version_query || motion_state_query;
-        if (version_query) begin
+        if (reset) begin
+            reply_data_bits <= `SPI_INIT_MAGIC_NUMBER;
+        end if (version_query) begin
             reply_data_bits <= `CONFIGUREWARE_VERSION;
         end else if (motion_state_query) begin
             case (motion_state_query_axis_no)
                 0: begin
-                    reply_data_bits <= { { is_under_motion, 4'd0, axis_limit_triggerd }, { 5'd0, axis_halted }, 16'd0,
-                        elapsed_time };
+                    reply_data_bits <= { { is_under_motion, 4'd0, axis_limit_triggerd }, { 5'd0, axis_halted },
+                        { 5'd0, axis3_has_next_indicator, axis2_has_next_indicator,  axis1_has_next_indicator}, 8'd0,
+                        elapsed_time, 8'd0 };
                 end
                 1: begin
                     reply_data_bits <= {
-                        { axis_halted[`AXIS_ONE], axis_limit_triggerd[`AXIS_ONE], next_motion_valid[`AXIS_ONE], axis1_has_next_indicator, 4'd0 },
-                        { 7'd0, axis1_current_indicator }, 8'd0,
-                        { 7'd0, axis1_speed_level_when_limit_triggered }, {7'd0, axis1_speed_level} };
+                        { axis_halted[`AXIS_ONE], axis_limit_triggerd[`AXIS_ONE], next_motion_valid[`AXIS_ONE], axis1_has_next_indicator, 1'd0, axis1_current_indicator[8], axis1_speed_level[8], axis1_speed_level_when_limit_triggered[8] },
+                        { axis1_current_indicator[7:0], axis1_speed_level[7:0], axis1_speed_level_when_limit_triggered[7:0] },
+                        axis1_position, 8'd0 };
                 end
                 2: begin
                     reply_data_bits <= {
-                        { axis_halted[`AXIS_TWO], axis_limit_triggerd[`AXIS_TWO], next_motion_valid[`AXIS_TWO], axis2_has_next_indicator, 4'd0 },
-                        { 7'd0, axis2_current_indicator }, 8'd0,
-                        { 7'd0, axis2_speed_level_when_limit_triggered }, {7'd0, axis2_speed_level} };
+                        { axis_halted[`AXIS_TWO], axis_limit_triggerd[`AXIS_TWO], next_motion_valid[`AXIS_TWO], axis2_has_next_indicator, 1'd0, axis2_current_indicator[8], axis2_speed_level[8], axis2_speed_level_when_limit_triggered[8] },
+                        { axis2_current_indicator[7:0], axis2_speed_level[7:0], axis2_speed_level_when_limit_triggered[7:0] },
+                        axis2_position, 8'd0 };
                 end
                 3: begin
                     reply_data_bits <= {
-                       { axis_halted[`AXIS_THREE], axis_limit_triggerd[`AXIS_THREE], next_motion_valid[`AXIS_THREE], axis3_has_next_indicator, 4'd0 },
-                       { 7'd0, axis3_current_indicator }, 8'd0,
-                       { 7'd0, axis3_speed_level_when_limit_triggered }, {7'd0, axis3_speed_level} };
+                       { axis_halted[`AXIS_THREE], axis_limit_triggerd[`AXIS_THREE], next_motion_valid[`AXIS_THREE], axis3_has_next_indicator, 1'd0, axis3_current_indicator[8], axis3_speed_level[8], axis3_speed_level_when_limit_triggered[8] },
+                       { axis3_current_indicator[7:0], axis3_speed_level[7:0], axis3_speed_level_when_limit_triggered[7:0] },
+                       axis3_position, 8'd0 };
                 end
             endcase
         end
+        if (spi_tx_ack) begin
+            reply_data_bits <= { reply_data_bits[8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 2:0], 1'b0 };
+        end
     end
-
-    SPI_Replier spi_replier (
-        .i_sys_clock(sys_clock),
-        .i_reset(reset),
-        .i_spi_tx_acknowledged(spi_tx_ack),
-        .i_reply_data_ready(reply_data_ready),
-        .i_reply_data_bits(reply_data_bits),
-        .o_spi_tx_ready(spi_tx_ready),
-        .o_spi_tx_bits(spi_tx_bits),
-        .o_spi_tx_next_bit(spi_tx_next_bit)
-    );
 
 endmodule

@@ -7,11 +7,10 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     input i_reset,
 
     input i_instruction_ready,
-    input [7:0] i_instruction_bits,
+    input [8:0] i_instruction_bits,
 
     output [`AXIS_NUMBER - 1:0] o_axis_mask,
     output o_is_indicator,
-    output [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] o_indicator_bits,
     output o_is_motion,
     output [`MOTION_COMMAND_BIT_WIDTH - 1:0] o_motion_bits
 );
@@ -30,11 +29,21 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     assign o_axis_mask = axis_mask;
 
     reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] buffered_bits;
-    assign o_indicator_bits = buffered_bits[`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0];
     assign o_motion_bits = buffered_bits;
 
-    reg [1:0] buffered_count;
-    wire [1:0] next_count = buffered_count + 1;
+    reg [9:0] buffered_count;
+    wire [9:0] next_count;
+
+    Adder adder (
+        .DataA(buffered_count),
+        .DataB(64'hffffffffffffffff),
+        .Result(next_count)
+    );
+
+    localparam FIRST_EIGHT_9BITS = 8;
+    localparam LEFT_1024_9BITS = 1024;
+
+    reg counter_two;
 
     always @(posedge i_sys_clock) begin
         if (is_indicator) begin
@@ -49,54 +58,41 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
         case (state)
             STATE_IDLE: begin
                 if (i_instruction_ready) begin
-                    if (i_instruction_bits == `BUFFER_INDICATOR_LABEL) begin
+                    if (i_instruction_bits[8:7] == `BUFFER_MOTION_LABEL) begin
                         state <= STATE_PARSING_INDICATOR;
-                        buffered_count <= 0;
-                    end
-                    if (i_instruction_bits == `BUFFER_MOTION_LABEL) begin
-                        state <= STATE_PARSING_MOTION;
-                        buffered_count <= 0;
+                        is_indicator <= 1;
+                        buffered_count <= FIRST_EIGHT_9BITS - 2;
+                        if (i_instruction_bits[2:1] == `AXIS_ONE) begin
+                            axis_mask <= `MASK_AXIS_ONE;
+                        end else if (i_instruction_bits[2:1] == `AXIS_TWO) begin
+                            axis_mask <= `MASK_AXIS_TWO;
+                        end else if (i_instruction_bits[2:1] == `AXIS_THREE) begin
+                            axis_mask <= `MASK_AXIS_THREE;
+                        end
                     end
                 end
             end
             STATE_PARSING_INDICATOR: begin
                 if (i_instruction_ready) begin
-                    buffered_count <= next_count;
-                    case (buffered_count)
-                        0:begin
-                            buffered_bits[8] <= i_instruction_bits[0];
-                            if (i_instruction_bits[7:6] == `AXIS_ONE) begin
-                                axis_mask <= `MASK_AXIS_ONE;
-                            end else if (i_instruction_bits[7:6] == `AXIS_TWO) begin
-                                axis_mask <= `MASK_AXIS_TWO;
-                            end else if (i_instruction_bits[7:6] == `AXIS_THREE) begin
-                                axis_mask <= `MASK_AXIS_THREE;
-                            end
-                        end
-                        1:begin
-                            buffered_bits[7:0] <= i_instruction_bits;
-                            is_indicator <= 1;
-                            state <= STATE_IDLE;
-                        end
-                    endcase
+                    if (buffered_count == 0) begin
+                        state <= STATE_PARSING_MOTION;
+                        buffered_count <= LEFT_1024_9BITS - 1;
+                    end else begin
+                        buffered_count <= next_count;
+                        counter_two <= 1;
+                    end
                 end
             end
             STATE_PARSING_MOTION: begin
                 if (i_instruction_ready) begin
-                    buffered_count <= next_count;
-                    case (buffered_count)
-                        0:begin
-                            buffered_bits[17:16] <= i_instruction_bits[1:0];
-                        end
-                        1:begin
-                            buffered_bits[15:8] <= i_instruction_bits;
-                        end
-                        2:begin
-                            buffered_bits[7:0] <= i_instruction_bits;
-                            is_motion <= 1;
-                            state <= STATE_IDLE;
-                        end
-                    endcase
+                    if (buffered_count == 0) begin
+                        state <= STATE_IDLE;
+                    end else begin
+                        buffered_count <= next_count;
+                    end
+                    counter_two <= !counter_two;
+                    is_motion <= !counter_two;
+                    buffered_bits <= { buffered_bits[8:0], i_instruction_bits };
                 end
             end
         endcase
