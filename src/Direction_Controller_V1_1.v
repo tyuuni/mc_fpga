@@ -25,6 +25,12 @@ module Direction_Controller_V1_1 (
             if (i_polarity_config_axis_mask[`AXIS_THREE]) begin
                 positive_directions_polarity[`AXIS_THREE] <= i_polarity_config_positive_direction_voltage_polarity;
             end
+            if (i_polarity_config_axis_mask[`AXIS_FOUR]) begin
+                positive_directions_polarity[`AXIS_FOUR] <= i_polarity_config_positive_direction_voltage_polarity;
+            end
+            if (i_polarity_config_axis_mask[`AXIS_FIVE]) begin
+                positive_directions_polarity[`AXIS_FIVE] <= i_polarity_config_positive_direction_voltage_polarity;
+            end
         end
     end
 
@@ -32,6 +38,8 @@ module Direction_Controller_V1_1 (
     assign o_directions = directions;
 
     assign o_dir_pulse = {
+        directions[`AXIS_FIVE] ? positive_directions_polarity[`AXIS_FIVE] : ~positive_directions_polarity[`AXIS_FIVE],
+        directions[`AXIS_FOUR] ? positive_directions_polarity[`AXIS_FOUR] : ~positive_directions_polarity[`AXIS_FOUR],
         directions[`AXIS_THREE] ? positive_directions_polarity[`AXIS_THREE] : ~positive_directions_polarity[`AXIS_THREE],
         directions[`AXIS_TWO] ? positive_directions_polarity[`AXIS_TWO] : ~positive_directions_polarity[`AXIS_TWO],
         directions[`AXIS_ONE] ? positive_directions_polarity[`AXIS_ONE] : ~positive_directions_polarity[`AXIS_ONE]

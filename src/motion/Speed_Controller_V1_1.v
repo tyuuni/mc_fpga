@@ -5,6 +5,7 @@ module Speed_Controller_V1_1 (
 
     input i_reset,
     input i_start,
+    input i_start_keep_speed,
 
     input i_save_speed,
     input [8:0] i_speed_level,
@@ -22,6 +23,7 @@ module Speed_Controller_V1_1 (
     output o_axis_halted,
     output o_axis_stopped,
     output o_next_axis_stopped,
+    output o_next_axis_reverse_direction,
 
     output [8:0] o_axis_speed_level,
     output [8:0] o_axis_speed_level_when_limit_triggered
@@ -57,7 +59,8 @@ module Speed_Controller_V1_1 (
     assign o_axis_stopped = current_axis_stopped;
     assign o_next_axis_stopped = next_axis_stopped;
 
-    localparam KEEP_SPEED = 0;
+    localparam KEEP_SPEED = 2'b00;
+    localparam REVERSE_DIRECTION = 2'b10;
     localparam INCREASE_SPEED = 2'b01;
     localparam DECREASE_SPEED = 2'b11;
 
@@ -88,23 +91,51 @@ module Speed_Controller_V1_1 (
         end
     end
 
+    reg stop_on_invalid_instruction;
+
+    reg stopping_phase;
+    localparam CAUSE_LIMIT_TRIGGERED = 0;
+    localparam CAUSE_MOTION_EXHAUSTED = 1;
+    localparam CAUSE_MANUAL = 2;
+    reg [1:0] cause_of_stopping;
+
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
             axis_halted <= 0;
             next_axis_stopped <= 1;
             next_speed_level <= 0;
+            stopping_phase <= 0;
         end
-        if (i_is_under_motion && (i_limit_triggered || i_force_stop) && current_axis_stopped) begin
-            axis_halted <= 1;
+        if (i_start) begin
+            if (i_start_keep_speed) begin
+                stop_on_invalid_instruction <= 0;
+            end else begin
+                stop_on_invalid_instruction <= 1;
+            end
+        end
+        if (i_is_under_motion && !stopping_phase) begin
+            if (i_limit_triggered) begin
+                stopping_phase <= 1;
+                cause_of_stopping <= CAUSE_LIMIT_TRIGGERED;
+            end else if (!i_axis_next_motion_valid && stop_on_invalid_instruction) begin
+                stopping_phase <= 1;
+                cause_of_stopping <= CAUSE_MOTION_EXHAUSTED;
+            end else if (i_force_stop) begin
+                stopping_phase <= 1;
+                cause_of_stopping <= CAUSE_MANUAL;
+            end
         end
         if (i_initialize || i_switch_to_next) begin
-            if (i_limit_triggered || i_force_stop) begin
+            if (next_axis_stopped && (stopping_phase || !i_axis_next_motion_valid)) begin
+                axis_halted <= 1;
+            end
+            if (stopping_phase || (!i_axis_next_motion_valid && stop_on_invalid_instruction)) begin
                 if (next_speed_level == MIN_SPEED_LEVEL) begin
                     next_axis_stopped <= 1;
                 end else begin
                     next_speed_level <= next_speed_level_minus_one;
                 end
-            end else if (i_axis_next_motion_valid) begin // 没有下个命令则保持
+            end else if (i_axis_next_motion_valid) begin
                 case (i_axis_next_motion)
                     INCREASE_SPEED: begin
                         if (next_speed_level == MAX_SPEED_LEVEL) begin

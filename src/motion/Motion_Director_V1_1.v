@@ -25,7 +25,7 @@ module Motion_Director_V1_1 (
     assign o_force_stop = force_stop;
 
     localparam STAGE_IDLE = 0;
-    localparam STAGE_PREPRARE_COMMANDS = 1;
+    localparam STAGE_PREPARE_COMMANDS = 1;
     localparam STAGE_EXECUTION = 2;
     reg [1:0] stage;
 
@@ -52,7 +52,7 @@ module Motion_Director_V1_1 (
             force_stop <= 1;
         end
         if (i_start) begin
-            stage <= STAGE_PREPRARE_COMMANDS;
+            stage <= STAGE_PREPARE_COMMANDS;
             is_under_motion <= 0;
             force_stop <= 0;
             time_counter <= 0;
@@ -60,7 +60,7 @@ module Motion_Director_V1_1 (
         if (i_stop) begin
             force_stop <= 1;
         end
-        if (stage == STAGE_PREPRARE_COMMANDS) begin
+        if (stage == STAGE_PREPARE_COMMANDS) begin
             if (time_counter[3:0] == INITIAL_PREPARATION_TIME) begin
                 stage <= STAGE_EXECUTION;
                 time_counter <= 0;

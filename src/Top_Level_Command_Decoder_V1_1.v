@@ -22,7 +22,8 @@ module Top_Level_Command_Decoder_V1_1 (
     output [7:0] o_polarity_config_pulse_width,
 
     output o_trigger_config_ready,
-    output o_trigger_config_enable_triggers,
+    output [`AXIS_NUMBER - 1:0] o_trigger_config_enable,
+    output [`AXIS_NUMBER - 1:0] o_trigger_config_enable_positive_directions,
 
     output o_set_speed,
     output [`AXIS_NUMBER - 1:0] o_set_speed_axis_mask,
@@ -33,6 +34,7 @@ module Top_Level_Command_Decoder_V1_1 (
     output [2:0] o_direction_reset_mask,
 
     output o_motion_start,
+    output o_motion_start_keep_speed,
     output o_motion_stop,
 
     output o_motion_state_query,
@@ -74,6 +76,7 @@ module Top_Level_Command_Decoder_V1_1 (
 
     reg motion_start;
     assign o_motion_start = motion_start;
+    assign o_motion_start_keep_speed = instruction_bits[48];
 
     reg motion_stop;
     assign o_motion_stop = motion_stop;
@@ -91,7 +94,8 @@ module Top_Level_Command_Decoder_V1_1 (
 
     reg trigger_config_ready;
     assign o_trigger_config_ready = trigger_config_ready;
-    assign o_trigger_config_enable_triggers = instruction_bits[40];
+    assign o_trigger_config_enable = instruction_bits[40 + `AXIS_NUMBER - 1:40];
+    assign o_trigger_config_enable_positive_directions = instruction_bits[32 + `AXIS_NUMBER - 1:32];
 
     reg reset_direction;
     assign o_should_reset_direction = reset_direction;
@@ -136,9 +140,11 @@ module Top_Level_Command_Decoder_V1_1 (
             end
             if (i_instruction_bits[`COMMAND_BITS] == POLARITY_CONFIG) begin
                 polarity_config_ready <= 1;
-                polarity_config_axis_mask[`AXIS_ONE] <= i_instruction_bits[49:48] == `AXIS_ONE;
-                polarity_config_axis_mask[`AXIS_TWO] <= i_instruction_bits[49:48] == `AXIS_TWO;
-                polarity_config_axis_mask[`AXIS_THREE] <= i_instruction_bits[49:48] == `AXIS_THREE;
+                polarity_config_axis_mask[`AXIS_ONE] <= i_instruction_bits[50:48] == `AXIS_ONE;
+                polarity_config_axis_mask[`AXIS_TWO] <= i_instruction_bits[50:48] == `AXIS_TWO;
+                polarity_config_axis_mask[`AXIS_THREE] <= i_instruction_bits[50:48] == `AXIS_THREE;
+                polarity_config_axis_mask[`AXIS_FOUR] <= i_instruction_bits[50:48] == `AXIS_FOUR;
+                polarity_config_axis_mask[`AXIS_FIVE] <= i_instruction_bits[50:48] == `AXIS_FIVE;
             end
             if (i_instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND
                 && i_instruction_bits[55:48] == SPECIAL_LIMIT_SWITCH_ENABLING) begin

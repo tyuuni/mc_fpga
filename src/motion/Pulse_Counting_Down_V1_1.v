@@ -10,6 +10,7 @@ module Pulse_Counting_Down_V1_1 (
     output o_switch_to_next,
     output o_enable_pulse
 );
+    reg [17:0] pulse_emit_timing;
     reg [17:0] axis_count_down;
     wire [17:0] axis_count_down_next;
     reg switch_to_next;
@@ -31,15 +32,18 @@ module Pulse_Counting_Down_V1_1 (
             switch_to_next <= 0;
         end
         if (!i_is_under_motion) begin
-            axis_count_down <= 1;
+            axis_count_down <= 0;
         end else begin
             if (!i_axis_halted) begin
-                if (axis_count_down == 1) begin
-                    switch_to_next <= 1;
-                    enable_pulse <= !i_next_axis_stopped;
+                if (axis_count_down == 0) begin
                     axis_count_down <= i_axis_next_count_down;
+                    pulse_emit_timing <= { 1'b0, i_axis_next_count_down[17:1] };
                 end else begin
                     axis_count_down <= axis_count_down_next;
+                end
+                if (axis_count_down == pulse_emit_timing) begin
+                    switch_to_next <= 1;
+                    enable_pulse <= !i_next_axis_stopped;
                 end
             end
         end

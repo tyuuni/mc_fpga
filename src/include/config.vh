@@ -8,16 +8,19 @@
 `define SPI_DISPATCHING_TOP_LEVEL_COMMAND_COUNT 8
 `define SPI_DISPATCHING_MOTION_COMMAND_COUNT 1032
 
-`define AXIS_NUMBER 3
-`define TRANS_AXIS_NUMBER 3
+`define AXIS_NUMBER 5
 `define AXIS_ONE 0
 `define AXIS_TWO 1
 `define AXIS_THREE 2
+`define AXIS_FOUR 3
+`define AXIS_FIVE 4
 
-`define MASK_ONES 3'b111
-`define MASK_AXIS_ONE 3'b001
-`define MASK_AXIS_TWO 3'b010
-`define MASK_AXIS_THREE 3'b100
-`define MASK_HIGHEST_BIT_ONE 3'b100
+`define MASK_ONES 5'b11111
+`define MASK_AXIS_ONE 5'b001
+`define MASK_AXIS_TWO 5'b010
+`define MASK_AXIS_THREE 5'b100
+`define MASK_AXIS_FOUR 5'b1000
+`define MASK_AXIS_FIVE 5'b10000
+`define MASK_HIGHEST_BIT_ONE 5'b10000
 
 `define EXPAND_36BITS_TO_64BITS(signed_value) { signed_value[36], 28'd0, signed_value[35:0] }

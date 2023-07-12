@@ -5,6 +5,7 @@ module Motion_Buffer_V1_1 (
     input i_reset,
 
     input i_indicator_ready,
+    input [8:0] i_indicator_bits, // n个18位需传n-1
     input i_motion_ready,
     input [`MOTION_COMMAND_BIT_WIDTH - 1:0] i_motion_bits,
 
@@ -23,6 +24,7 @@ module Motion_Buffer_V1_1 (
     reg current_indicator_valid;
     reg next_indicator_valid;
     reg [8:0] current_indicator;
+    reg [8:0] next_indicator;
     wire [8:0] current_indicator_minus_one;
 
     Adder subtractor (
@@ -41,7 +43,7 @@ module Motion_Buffer_V1_1 (
     reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] current_motion;
     reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] next_motion;
 
-    assign o_next_motion_valid = current_motion_valid;
+    assign o_next_motion_valid = at_work & current_motion_valid;
     assign o_next_motion = current_motion[`MOTION_COMMAND_BIT_WIDTH - 1:`MOTION_COMMAND_BIT_WIDTH - 2];
 
     wire [`MOTION_COMMAND_BIT_WIDTH - 1:0] read_motion_bits;
@@ -72,9 +74,11 @@ module Motion_Buffer_V1_1 (
         if (i_indicator_ready) begin
             if (!current_indicator_valid) begin
                 current_indicator_valid <= 1;
-                current_indicator <= DEFAULT_BUFFER_SIZE - 1;
+                current_indicator <= i_indicator_bits;
+//                current_indicator <= DEFAULT_BUFFER_SIZE - 1;
             end else if (!next_indicator_valid) begin
                 next_indicator_valid <= 1;
+                next_indicator <= i_indicator_bits;
             end
         end	
         if (at_work) begin
@@ -89,7 +93,7 @@ module Motion_Buffer_V1_1 (
                 end
                 if (current_indicator == 0) begin
                     if (next_indicator_valid) begin
-                        current_indicator <= DEFAULT_BUFFER_SIZE - 1;
+                        current_indicator <= next_indicator;
                         next_indicator_valid <= 0;
                     end else begin
                         current_indicator_valid <= 0;
@@ -113,6 +117,7 @@ module Motion_Buffer_V1_1 (
                     next_motion_valid <= 0;
                 end else begin
                     current_motion_valid <= 0;
+                    at_work <= 0;
                 end
             end else begin
                 current_motion <= { current_motion[`MOTION_COMMAND_BIT_WIDTH - 3:0], 2'd0 };

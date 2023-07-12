@@ -6,13 +6,11 @@ module Debounced_Limit_Trigger_V1_1 (
     input i_config_positive_limit_switch_enabling_polarity,
     input i_config_negative_limit_switch_enabling_polarity,
 
-    input i_set_monitoring_direction,
-    input i_set_monitoring_direction_to_positive,
-
     input i_reset,
 
     input i_set,
     input i_enable,
+    input i_enable_positive_direction,
 
     input i_is_under_motion,
 
@@ -24,13 +22,13 @@ module Debounced_Limit_Trigger_V1_1 (
     reg [4:0] trigger;
 
     reg is_enabled;
-    reg is_monitoring_positive_directoin;
+    reg is_monitoring_positive_direction;
     reg positive_limit_switch_enabling_polarity;
     reg negative_limit_switch_enabling_polarity;
 
     wire sampled_positive_untriggered = i_positive_limit_switch_signal ^ positive_limit_switch_enabling_polarity;
     wire sampled_negative_untriggered = i_negative_limit_switch_signal ^ negative_limit_switch_enabling_polarity;
-    wire sampled_untriggered = is_monitoring_positive_directoin ? sampled_positive_untriggered : sampled_negative_untriggered;
+    wire sampled_untriggered = is_monitoring_positive_direction ? sampled_positive_untriggered : sampled_negative_untriggered;
 
     always @(posedge i_sys_clock) begin
         if (i_config) begin
@@ -42,12 +40,7 @@ module Debounced_Limit_Trigger_V1_1 (
     always @(posedge i_sys_clock) begin
         if (i_set) begin
             is_enabled <= i_enable;
-        end
-    end
-
-    always @(posedge i_sys_clock) begin
-        if (i_set_monitoring_direction) begin
-            is_monitoring_positive_directoin <= i_set_monitoring_direction_to_positive;
+            is_monitoring_positive_direction <= i_enable_positive_direction;
         end
     end
 
