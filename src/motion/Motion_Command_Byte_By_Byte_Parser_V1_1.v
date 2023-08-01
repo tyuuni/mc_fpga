@@ -13,7 +13,7 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     output o_is_indicator,
     output [8:0] o_indicator_bits,
     output o_is_motion,
-    output [`MOTION_COMMAND_BIT_WIDTH - 1:0] o_motion_bits
+    output [17:0] o_motion_bits
 );
 
     localparam STATE_IDLE = 0;
@@ -31,7 +31,7 @@ module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     assign o_axis_mask = axis_mask;
     reg [8:0] indicator_bits;
     assign o_indicator_bits = indicator_bits;
-    reg [`MOTION_COMMAND_BIT_WIDTH - 1:0] buffered_bits;
+    reg [17:0] buffered_bits;
     assign o_motion_bits = buffered_bits;
 
     reg [9:0] buffered_count;

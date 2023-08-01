@@ -2,13 +2,10 @@
 
 module Motion_Director_V1_1 (
     input i_sys_clock,
-    input [`AXIS_NUMBER - 1:0] i_limit_triggered,
-    input [`AXIS_NUMBER - 1:0] i_axis_stopped,
     input [`AXIS_NUMBER - 1:0] i_axis_halted,
 
     output o_is_under_motion,
     output o_force_stop,
-    output o_initialize,
 
     input i_reset,
 
@@ -17,8 +14,6 @@ module Motion_Director_V1_1 (
 
     output [31:0] o_elapsed_time
 );
-    reg initialize;
-    assign o_initialize = initialize;
     reg is_under_motion;
     assign o_is_under_motion = is_under_motion;
     reg force_stop;
@@ -39,13 +34,7 @@ module Motion_Director_V1_1 (
         .Result(time_counter_plus_one)
     );
 
-    localparam MOTION_BUFFER_FINISHED_INITIAL_READ = 7;
-    localparam INITIAL_PREPARATION_TIME = 15;
-
     always @(posedge i_sys_clock) begin
-        if (initialize) begin
-            initialize <= 0;
-        end
         if (i_reset) begin
             stage <= STAGE_IDLE;
             is_under_motion <= 0;
@@ -61,14 +50,11 @@ module Motion_Director_V1_1 (
             force_stop <= 1;
         end
         if (stage == STAGE_PREPARE_COMMANDS) begin
-            if (time_counter[3:0] == INITIAL_PREPARATION_TIME) begin
+            if (time_counter[4]) begin
                 stage <= STAGE_EXECUTION;
                 time_counter <= 0;
                 is_under_motion <= 1;
             end else begin
-                if (time_counter[2:0] == MOTION_BUFFER_FINISHED_INITIAL_READ) begin
-                    initialize <= 1;
-                end
                 time_counter <= time_counter_plus_one;
             end
         end else if (stage == STAGE_EXECUTION) begin

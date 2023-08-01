@@ -27,7 +27,7 @@ module Top_Level_Command_Decoder_V1_1 (
 
     output o_set_speed,
     output [`AXIS_NUMBER - 1:0] o_set_speed_axis_mask,
-    output [8:0] o_set_speed_level,
+    output [9:0] o_set_speed_level,
     output [17:0] o_set_speed_reciprocal,
 
     output o_should_reset_direction,
@@ -89,8 +89,8 @@ module Top_Level_Command_Decoder_V1_1 (
     assign o_set_speed = set_speed;
     reg [`AXIS_NUMBER - 1:0] set_speed_axis_mask;
     assign o_set_speed_axis_mask = set_speed_axis_mask;
-    assign o_set_speed_level = { instruction_bits[55], instruction_bits[47:40] };
-    assign o_set_speed_reciprocal = { instruction_bits[54:53], instruction_bits[39:24] };
+    assign o_set_speed_level = { instruction_bits[55:54], instruction_bits[47:40] };
+    assign o_set_speed_reciprocal = { instruction_bits[53:52], instruction_bits[39:24] };
 
     reg trigger_config_ready;
     assign o_trigger_config_ready = trigger_config_ready;
