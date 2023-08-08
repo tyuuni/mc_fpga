@@ -25,20 +25,16 @@ module Top_Level_Command_Decoder_V1_1 (
     output [`AXIS_NUMBER - 1:0] o_trigger_config_enable,
     output [`AXIS_NUMBER - 1:0] o_trigger_config_enable_positive_directions,
 
-    output o_set_speed,
-    output [`AXIS_NUMBER - 1:0] o_set_speed_axis_mask,
-    output [9:0] o_set_speed_level,
-    output [17:0] o_set_speed_reciprocal,
-
     output o_should_reset_direction,
-    output [2:0] o_direction_reset_mask,
+    output [`AXIS_NUMBER - 1:0] o_direction_reset_mask,
 
+    output [`AXIS_NUMBER - 1:0] o_motion_axis_mask,
     output o_motion_start,
     output o_motion_start_keep_speed,
     output o_motion_stop,
 
     output o_motion_state_query,
-    output [1:0] o_motion_state_query_axis_no
+    output [2:0] o_motion_state_query_axis_no
 );
     localparam SPECIAL_COMMAND = 8'h00;
 
@@ -52,7 +48,6 @@ module Top_Level_Command_Decoder_V1_1 (
 
     localparam MOTION_START = 8'h02;
     localparam MOTION_STOP = 8'h03;
-    localparam SET_SPEED = 8'h04;
 
     localparam MOTION_STATE_QUERY = 8'h10;
 
@@ -74,6 +69,8 @@ module Top_Level_Command_Decoder_V1_1 (
     assign o_polarity_config_negative_limit_switch_enabling_polarity = instruction_bits[44];
     assign o_polarity_config_pulse_width = instruction_bits[39:32];
 
+    assign o_motion_axis_mask = instruction_bits[47:40];
+
     reg motion_start;
     assign o_motion_start = motion_start;
     assign o_motion_start_keep_speed = instruction_bits[48];
@@ -83,14 +80,7 @@ module Top_Level_Command_Decoder_V1_1 (
 
     reg motion_state_query;
     assign o_motion_state_query = motion_state_query;
-    assign o_motion_state_query_axis_no = instruction_bits[49:48];
-
-    reg set_speed;
-    assign o_set_speed = set_speed;
-    reg [`AXIS_NUMBER - 1:0] set_speed_axis_mask;
-    assign o_set_speed_axis_mask = set_speed_axis_mask;
-    assign o_set_speed_level = { instruction_bits[55:54], instruction_bits[47:40] };
-    assign o_set_speed_reciprocal = { instruction_bits[53:52], instruction_bits[39:24] };
+    assign o_motion_state_query_axis_no = instruction_bits[50:48];
 
     reg trigger_config_ready;
     assign o_trigger_config_ready = trigger_config_ready;
@@ -99,7 +89,7 @@ module Top_Level_Command_Decoder_V1_1 (
 
     reg reset_direction;
     assign o_should_reset_direction = reset_direction;
-    assign o_direction_reset_mask = instruction_bits[42:40];
+    assign o_direction_reset_mask = instruction_bits[40 + `AXIS_NUMBER - 1:40];
 
     always @(posedge i_sys_clock) begin
         if (reset) begin
@@ -122,9 +112,6 @@ module Top_Level_Command_Decoder_V1_1 (
         end
         if (motion_state_query) begin
             motion_state_query <= 0;
-        end
-        if (set_speed) begin
-            set_speed <= 0;
         end
         if (reset_direction) begin
             reset_direction <= 0;
@@ -158,12 +145,6 @@ module Top_Level_Command_Decoder_V1_1 (
             end
             if (i_instruction_bits[`COMMAND_BITS] == MOTION_STATE_QUERY) begin
                 motion_state_query <= 1;
-            end
-            if (i_instruction_bits[`COMMAND_BITS] == SET_SPEED) begin
-                set_speed <= 1;
-                set_speed_axis_mask[`AXIS_ONE] <= i_instruction_bits[49:48] == `AXIS_ONE;
-                set_speed_axis_mask[`AXIS_TWO] <= i_instruction_bits[49:48] == `AXIS_TWO;
-                set_speed_axis_mask[`AXIS_THREE] <= i_instruction_bits[49:48] == `AXIS_THREE;
             end
             if (i_instruction_bits[`COMMAND_BITS] == SPECIAL_COMMAND
                 && i_instruction_bits[55:48] == SPECIAL_RESET_DIRECTIONS) begin

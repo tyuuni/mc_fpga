@@ -13,8 +13,11 @@ module Pulse_Counting_Down_V1_1 (
 );
     reg halted;
     reg is_under_motion;
+
     reg [19:0] motion_time;
     reg [19:0] next_t;
+    reg should_emit_pulse;
+
     reg switch_to_next;
     assign o_switch_to_next = switch_to_next;
     reg enable_pulse;
@@ -29,12 +32,18 @@ module Pulse_Counting_Down_V1_1 (
         end
         halted <= i_halted;
         is_under_motion <= i_is_under_motion;
-        next_t <= i_next_t;
         motion_time <= i_motion_time;
+        if (!is_under_motion && i_is_under_motion) begin
+            switch_to_next <= 1;
+            next_t <= i_next_t;
+            should_emit_pulse <= i_next_emit_pulse;
+        end
         if (is_under_motion && !halted) begin
             if (motion_time[19:10] == next_t[19:10] && motion_time[9:0] == next_t[9:0]) begin
                 switch_to_next <= 1;
-                enable_pulse <= i_next_emit_pulse;
+                next_t <= i_next_t;
+                should_emit_pulse <= i_next_emit_pulse;
+                enable_pulse <= should_emit_pulse;
             end
         end
     end

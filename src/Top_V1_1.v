@@ -103,15 +103,16 @@ module Top_V1_1(
     wire [`AXIS_NUMBER - 1:0] enable_triggers;
     wire [`AXIS_NUMBER - 1:0] enable_trigger_positive_directions;
 
+    wire [`AXIS_NUMBER - 1:0] motion_axis_mask;
     wire motion_start;
     wire motion_start_keep_speed;
     wire motion_stop;
 
     wire motion_state_query;
-    wire [1:0] motion_state_query_axis_no;
+    wire [2:0] motion_state_query_axis_no;
 
     wire should_reset_direction;
-    wire [2:0] direction_reset_mask;
+    wire [`AXIS_NUMBER - 1:0] direction_reset_mask;
 
     Top_Level_Command_Decoder_V1_1 top_level_decoder(
         .i_sys_clock(sys_clock),
@@ -136,6 +137,7 @@ module Top_V1_1(
         .o_should_reset_direction(should_reset_direction),
         .o_direction_reset_mask(direction_reset_mask),
 
+        .o_motion_axis_mask(motion_axis_mask),
         .o_motion_start(motion_start),
         .o_motion_start_keep_speed(motion_start_keep_speed),
         .o_motion_stop(motion_stop),
@@ -244,7 +246,6 @@ module Top_V1_1(
     wire [`AXIS_NUMBER - 1:0] switch_to_next;
     wire [`AXIS_NUMBER - 1:0] next_motion_valid;
     wire [`AXIS_NUMBER - 1:0] axis_read_next_motion;
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] axis1_current_indicator;
     wire [`AXIS_NUMBER - 1:0] axis_next_buffer_empty;
 
     Motion_Buffer_V1_1 axis1_motion_buffer (
@@ -262,7 +263,6 @@ module Top_V1_1(
     );
 
     wire [35:0] axis2_next_motion;
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] axis2_current_indicator;
 
     Motion_Buffer_V1_1 axis2_motion_buffer (
         .i_sys_clock(sys_clock),
@@ -279,7 +279,6 @@ module Top_V1_1(
     );
 
     wire [35:0] axis3_next_motion;
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] axis3_current_indicator;
 
     Motion_Buffer_V1_1 axis3_motion_buffer (
         .i_sys_clock(sys_clock),
@@ -296,7 +295,6 @@ module Top_V1_1(
     );
 
     wire [35:0] axis4_next_motion;
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] axis4_current_indicator;
 
     Motion_Buffer_V1_1 axis4_motion_buffer (
         .i_sys_clock(sys_clock),
@@ -313,7 +311,6 @@ module Top_V1_1(
     );
 
     wire [35:0] axis5_next_motion;
-    wire [`MOTION_COMMAND_INDICATOR_BIT_WIDTH - 1:0] axis5_current_indicator;
 
     Motion_Buffer_V1_1 axis5_motion_buffer (
         .i_sys_clock(sys_clock),
@@ -329,9 +326,8 @@ module Top_V1_1(
         .o_next_buffer_empty(axis_next_buffer_empty[`AXIS_FIVE])
     );
 
-    wire force_stop;
+    wire [`AXIS_NUMBER - 1:0] force_stop;
     wire [`AXIS_NUMBER - 1:0] axis_halted;
-    wire [`AXIS_NUMBER - 1:0] axis_stopped;
     wire [31:0] elapsed_time;
 
     Motion_Director_V1_1 motion_director (
@@ -342,6 +338,8 @@ module Top_V1_1(
         .o_force_stop(force_stop),
 
         .i_reset(reset),
+
+        .i_motion_axis_mask(motion_axis_mask),
         .i_start(motion_start),
         .i_stop(motion_stop),
 
@@ -415,11 +413,11 @@ module Top_V1_1(
     Speed_Controller_V1_1 axis1_speed_controller (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_start(motion_start),
+        .i_start(motion_start & motion_axis_mask[`AXIS_ONE]),
         .i_start_keep_speed(motion_start_keep_speed),
 
         .i_is_under_motion(is_under_motion),
-        .i_force_stop(force_stop),
+        .i_force_stop(force_stop[`AXIS_ONE]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_ONE]),
         .i_switch_to_next(switch_to_next[`AXIS_ONE]),
         .i_has_next_motion(next_motion_valid[`AXIS_ONE]),
@@ -434,11 +432,11 @@ module Top_V1_1(
     Speed_Controller_V1_1 axis2_speed_controller (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_start(motion_start),
+        .i_start(motion_start & motion_axis_mask[`AXIS_TWO]),
         .i_start_keep_speed(motion_start_keep_speed),
 
         .i_is_under_motion(is_under_motion),
-        .i_force_stop(force_stop),
+        .i_force_stop(force_stop[`AXIS_TWO]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_TWO]),
         .i_switch_to_next(switch_to_next[`AXIS_TWO]),
         .i_has_next_motion(next_motion_valid[`AXIS_TWO]),
@@ -453,11 +451,11 @@ module Top_V1_1(
     Speed_Controller_V1_1 axis3_speed_controller (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_start(motion_start),
+        .i_start(motion_start & motion_axis_mask[`AXIS_THREE]),
         .i_start_keep_speed(motion_start_keep_speed),
 
         .i_is_under_motion(is_under_motion),
-        .i_force_stop(force_stop),
+        .i_force_stop(force_stop[`AXIS_THREE]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_THREE]),
         .i_switch_to_next(switch_to_next[`AXIS_THREE]),
         .i_has_next_motion(next_motion_valid[`AXIS_THREE]),
@@ -472,11 +470,11 @@ module Top_V1_1(
     Speed_Controller_V1_1 axis4_speed_controller (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_start(motion_start),
+        .i_start(motion_start & motion_axis_mask[`AXIS_FOUR]),
         .i_start_keep_speed(motion_start_keep_speed),
 
         .i_is_under_motion(is_under_motion),
-        .i_force_stop(force_stop),
+        .i_force_stop(force_stop[`AXIS_FOUR]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_FOUR]),
         .i_switch_to_next(switch_to_next[`AXIS_FOUR]),
         .i_has_next_motion(next_motion_valid[`AXIS_FOUR]),
@@ -491,11 +489,11 @@ module Top_V1_1(
     Speed_Controller_V1_1 axis5_speed_controller (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_start(motion_start),
+        .i_start(motion_start & motion_axis_mask[`AXIS_FIVE]),
         .i_start_keep_speed(motion_start_keep_speed),
 
         .i_is_under_motion(is_under_motion),
-        .i_force_stop(force_stop),
+        .i_force_stop(force_stop[`AXIS_FIVE]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_FIVE]),
         .i_switch_to_next(switch_to_next[`AXIS_FIVE]),
         .i_has_next_motion(next_motion_valid[`AXIS_FIVE]),
@@ -634,32 +632,32 @@ module Top_V1_1(
                 end
                 1: begin
                     reply_data_bits <= {
-                        { axis_halted[`AXIS_ONE], axis_limit_triggered[`AXIS_ONE], next_motion_valid[`AXIS_ONE], axis_next_buffer_empty[`AXIS_ONE], 1'd0, axis1_current_indicator[8], 2'b0 },
-                        { axis1_current_indicator[7:0], 16'd0 },
+                        { axis_halted[`AXIS_ONE], axis_limit_triggered[`AXIS_ONE], next_motion_valid[`AXIS_ONE], axis_next_buffer_empty[`AXIS_ONE], 1'd0, 3'b0 },
+                        { 24'd0 },
                         axis1_position, 8'd0 };
                 end
                 2: begin
                     reply_data_bits <= {
-                        { axis_halted[`AXIS_TWO], axis_limit_triggered[`AXIS_TWO], next_motion_valid[`AXIS_TWO], axis_next_buffer_empty[`AXIS_TWO], 1'd0, axis2_current_indicator[8], 2'b0 },
-                        { axis2_current_indicator[7:0], 16'd0 },
+                        { axis_halted[`AXIS_TWO], axis_limit_triggered[`AXIS_TWO], next_motion_valid[`AXIS_TWO], axis_next_buffer_empty[`AXIS_TWO], 1'd0, 3'b0 },
+                        { 24'd0 },
                         axis2_position, 8'd0 };
                 end
                 3: begin
                     reply_data_bits <= {
-                       { axis_halted[`AXIS_THREE], axis_limit_triggered[`AXIS_THREE], next_motion_valid[`AXIS_THREE], axis_next_buffer_empty[`AXIS_THREE], 1'd0, axis3_current_indicator[8], 2'b0 },
-                       { axis3_current_indicator[7:0], 16'd0 },
+                       { axis_halted[`AXIS_THREE], axis_limit_triggered[`AXIS_THREE], next_motion_valid[`AXIS_THREE], axis_next_buffer_empty[`AXIS_THREE], 1'd0, 3'b0 },
+                       { 24'd0 },
                        axis3_position, 8'd0 };
                 end
                 4: begin
                     reply_data_bits <= {
-                       { axis_halted[`AXIS_FOUR], axis_limit_triggered[`AXIS_FOUR], next_motion_valid[`AXIS_FOUR], axis_next_buffer_empty[`AXIS_FOUR], 1'd0, axis4_current_indicator[8], 2'b0 },
-                       { axis4_current_indicator[7:0], 16'd0 },
+                       { axis_halted[`AXIS_FOUR], axis_limit_triggered[`AXIS_FOUR], next_motion_valid[`AXIS_FOUR], axis_next_buffer_empty[`AXIS_FOUR], 1'd0, 3'b0 },
+                       { 24'd0 },
                        axis4_position, 8'd0 };
                 end
                 5: begin
                     reply_data_bits <= {
-                       { axis_halted[`AXIS_FIVE], axis_limit_triggered[`AXIS_FIVE], next_motion_valid[`AXIS_FIVE], axis_next_buffer_empty[`AXIS_FIVE], 1'd0, axis5_current_indicator[8], 2'b0 },
-                       { axis5_current_indicator[7:0], 16'd0 },
+                       { axis_halted[`AXIS_FIVE], axis_limit_triggered[`AXIS_FIVE], next_motion_valid[`AXIS_FIVE], axis_next_buffer_empty[`AXIS_FIVE], 1'd0, 3'b0 },
+                       { 24'd0 },
                        axis5_position, 8'd0 };
                 end
             endcase
