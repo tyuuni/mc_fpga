@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<DiamondModule name="Axis_Motion_Command_FIFO" module="Axis_Motion_Command_FIFO" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 03 27 20:18:30.833" version="5.8" type="Module" synthesis="synplify" source_format="Verilog HDL">
-  <Package>
-		<File name="Axis_Motion_Command_FIFO.lpc" type="lpc" modified="2023 03 27 20:18:29.000"/>
-		<File name="Axis_Motion_Command_FIFO.v" type="top_level_verilog" modified="2023 03 27 20:18:29.000"/>
-		<File name="Axis_Motion_Command_FIFO_tmpl.v" type="template_verilog" modified="2023 03 27 20:18:29.000"/>
-		<File name="tb_Axis_Motion_Command_FIFO_tmpl.v" type="testbench_verilog" modified="2023 03 27 20:18:29.000"/>
-  </Package>
-</DiamondModule>
