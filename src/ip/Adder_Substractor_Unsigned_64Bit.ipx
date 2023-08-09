@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<DiamondModule name="Adder_Substractor_Unsigned_64Bit" module="Adder_Subtractor" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 03 24 16:50:27.149" version="3.5" type="Module" synthesis="synplify" source_format="Verilog">
-  <Package>
-		<File name="Adder_Substractor_Unsigned_64Bit.lpc" type="lpc" modified="2023 03 24 16:50:25.000"/>
-		<File name="Adder_Substractor_Unsigned_64Bit.v" type="top_level_verilog" modified="2023 03 24 16:50:25.000"/>
-		<File name="Adder_Substractor_Unsigned_64Bit_tmpl.v" type="template_verilog" modified="2023 03 24 16:50:25.000"/>
-		<File name="tb_Adder_Substractor_Unsigned_64Bit_tmpl.v" type="testbench_verilog" modified="2023 03 24 16:50:25.000"/>
-  </Package>
-</DiamondModule>

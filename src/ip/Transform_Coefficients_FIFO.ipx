@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<DiamondModule name="Transform_Coefficients_FIFO" module="FIFO_DC" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 06 13 17:16:29.062" version="5.8" type="Module" synthesis="synplify" source_format="Verilog">
-  <Package>
-		<File name="Transform_Coefficients_FIFO.lpc" type="lpc" modified="2023 06 13 17:16:25.000"/>
-		<File name="Transform_Coefficients_FIFO.v" type="top_level_verilog" modified="2023 06 13 17:16:25.000"/>
-		<File name="Transform_Coefficients_FIFO_tmpl.v" type="template_verilog" modified="2023 06 13 17:16:25.000"/>
-		<File name="tb_Transform_Coefficients_FIFO_tmpl.v" type="testbench_verilog" modified="2023 06 13 17:16:25.000"/>
-  </Package>
-</DiamondModule>
