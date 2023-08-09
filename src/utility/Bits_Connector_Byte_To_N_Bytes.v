@@ -8,31 +8,44 @@ module Bits_Connector_Byte_To_N_Bytes #(
     input [7:0] i_data_bits,
 
     output o_data_ready,
-    output reg [8 * N - 1:0] o_data_bits,
-
-    output [$clog2(N):0] d_count
+    output reg [8 * N - 1:0] o_data_bits
 );
+    reg is_under_work;
     reg [$clog2(N):0] count;
-    assign d_count = count;
+    wire [$clog2(N):0] next_count;
 
-    wire [$clog2(N):0] next_count = count + 1;
+    Adder adder (
+        .DataA(count),
+        .DataB(64'hffffffffffffffff),
+        .Result(next_count)
+    );
 
-    assign o_data_ready = count == N;
+    reg data_ready;
+    assign o_data_ready = data_ready;
 
     initial begin
-        count <= 0;
+        is_under_work <= 0;
     end
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
-            count <= 0;
-        end else begin
-            if (i_data_ready) begin
-                count <= o_data_ready ? 1 : next_count;
-                o_data_bits <= {o_data_bits[8 * (N - 1) - 1:0], i_data_bits};
-            end else if (o_data_ready) begin
-                count <= 0;
+            is_under_work <= 0;
+        end
+        if (data_ready) begin
+            data_ready <= 0;
+        end
+        if (i_data_ready) begin
+            if (is_under_work) begin
+                count <= next_count;
+                if (count == 1) begin
+                    is_under_work <= 0;
+                    data_ready <= 1;
+                end
+            end else begin
+                is_under_work <= 1;
+                count <= N - 1;
             end
+            o_data_bits <= { o_data_bits[8 * (N - 1) - 1:0], i_data_bits };
         end
     end
 endmodule

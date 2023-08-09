@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DiamondModule name="Motion_Buffer_Indicator" module="FIFO_DC" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 06 20 13:12:04.494" version="5.8" type="Module" synthesis="synplify" source_format="Verilog">
+  <Package>
+		<File name="Motion_Buffer_Indicator.lpc" type="lpc" modified="2023 06 20 13:12:03.000"/>
+		<File name="Motion_Buffer_Indicator.v" type="top_level_verilog" modified="2023 06 20 13:12:03.000"/>
+		<File name="Motion_Buffer_Indicator_tmpl.v" type="template_verilog" modified="2023 06 20 13:12:03.000"/>
+		<File name="tb_Motion_Buffer_Indicator_tmpl.v" type="testbench_verilog" modified="2023 06 20 13:12:03.000"/>
+  </Package>
+</DiamondModule>

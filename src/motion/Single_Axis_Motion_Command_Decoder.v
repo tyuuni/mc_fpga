@@ -67,10 +67,6 @@ module Single_Axis_Motion_Command_Decoder (
     assign o_amplitude_simple_harmonic[3:0] = instruction_bits[3:0];
     assign o_p0_simple_harmonic[3:0] = instruction_bits[3:0];
 
-    initial begin
-        is_valid_instruction <= 1'b0;
-    end
-
     always @(posedge i_sys_clock) begin
         is_valid_instruction <= i_instruction_ready;
         if (i_instruction_ready) begin

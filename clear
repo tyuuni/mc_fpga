@@ -1,0 +1,7 @@
+#!/bin/bash
+
+rm -rf impl
+rm -rf simulation
+rm -rf ./.*.ini
+rm -rf MotionControl_*
+rm -f *.log *.html *.xml

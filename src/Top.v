@@ -55,7 +55,7 @@ module Top(
     wire dispatched_motion_bufferring_command_flag;
 	
 	SPI_Message_Dispatcher #(
-        .TOP_LEVEL_COMMAND_SIZE_IN_BYTES(`TOP_COMMAND_SIZE_IN_BYTES),
+        .TOP_LEVEL_COMMAND_SIZE_IN_BYTES(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES),
         .MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES(`MOTION_BUFFERRING_COMMAND_SIZE_IN_BYTES + 1)
     ) spi_message_dispatcher (
         .i_sys_clock(i_sys_clock),
@@ -67,9 +67,9 @@ module Top(
     );
 
     wire top_level_command_ready;
-    wire [8 * (`TOP_COMMAND_SIZE_IN_BYTES) - 1:0] top_level_command_bits;
+    wire [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] top_level_command_bits;
 
-    Bits_Connector_Byte_To_N_Bytes #(.N(`TOP_COMMAND_SIZE_IN_BYTES)) top_level_command_connector(
+    Bits_Connector_Byte_To_N_Bytes #(.N(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)) top_level_command_connector(
         .i_sys_clock(i_sys_clock),
         .i_data_ready(dispatched_top_level_command_flag),
         .i_data_bits(dispatched_spi_message),
