@@ -72,7 +72,7 @@ module Motion_Director_V1_1 (
             time_counter <= 0;
         end
         if (stage == STAGE_PREPARE_COMMANDS) begin
-            if (time_counter[4]) begin
+            if (time_counter[20]) begin
                 stage <= STAGE_EXECUTION;
                 time_counter <= 0;
                 is_under_motion <= 1;

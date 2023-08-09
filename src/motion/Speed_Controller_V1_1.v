@@ -412,19 +412,17 @@ module Speed_Controller_V1_1 (
                     end
                     MODE_END_OF_MOTION: begin
                         next_should_emit_pulse <= 0;
-                        next_t_prepared <= 1;
+                        next_t_prepared <= 0;
                     end
                 endcase
             end
         end
         if (is_under_motion && !stopping_phase) begin
             if (limit_triggered || force_stop || (!next_t_prepared && i_switch_to_next && stop_on_invalid_instruction)) begin
-                dt <= 0;
                 ddt <= 0;
                 stage <= STAGE_GETTING_DDT;
                 next_t_prepared <= 0;
                 should_set_t <= 1;
-                next_should_emit_pulse <= 1;
             end
         end
         if (i_switch_to_next && !next_t_prepared && stopping_phase) begin
@@ -466,20 +464,24 @@ module Speed_Controller_V1_1 (
             end
         end
         if (is_under_motion && !stopping_phase) begin
-            if (limit_triggered) begin
+            if (limit_triggered || force_stop || (!next_t_prepared && i_switch_to_next && stop_on_invalid_instruction)) begin
                 stopping_phase <= 1;
+                if (!next_should_emit_pulse) begin
+                    halted <= 1;
+                end
+            end
+        end
+        if (is_under_motion && !stopping_phase) begin
+            if (limit_triggered) begin
                 cause_of_stopping <= CAUSE_LIMIT_TRIGGERED;
             end
             if (force_stop) begin
-                stopping_phase <= 1;
                 cause_of_stopping <= CAUSE_MANUAL;
             end
             if (!next_t_prepared && i_switch_to_next && stop_on_invalid_instruction) begin
-                stopping_phase <= 1;
                 cause_of_stopping <= CAUSE_MOTION_EXHAUSTED;
             end
             if (should_calculate_next_t && mode == MODE_END_OF_MOTION) begin
-                stopping_phase <= 1;
                 cause_of_stopping <= CAUSE_NATURAL_STOP;
             end
         end
