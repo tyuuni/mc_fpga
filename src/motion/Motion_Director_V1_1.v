@@ -4,12 +4,14 @@ module Motion_Director_V1_1 (
     input i_sys_clock,
     input [`AXIS_NUMBER - 1:0] i_axis_halted,
 
+    output o_start_motion,
+    output [`AXIS_NUMBER - 1:0] o_motion_axis_mask,
     output o_is_under_motion,
     output [`AXIS_NUMBER - 1:0] o_force_stop,
 
     input i_reset,
 
-    input [`AXIS_NUMBER - 1:0] i_motion_axis_mask,
+    input [`AXIS_NUMBER - 1:0] i_working_axis_mask,
     input i_start,
     input i_stop,
 
@@ -22,15 +24,14 @@ module Motion_Director_V1_1 (
     end
 
     reg [`AXIS_NUMBER - 1:0] motion_axis_mask;
+    assign o_motion_axis_mask = motion_axis_mask;
 
     always @(posedge i_sys_clock) begin
         if (i_start) begin
-            motion_axis_mask <= i_motion_axis_mask;
+            motion_axis_mask <= i_working_axis_mask;
         end
     end
 
-    reg is_under_motion;
-    assign o_is_under_motion = is_under_motion;
     reg [`AXIS_NUMBER - 1:0] force_stop;
     assign o_force_stop = force_stop;
 
@@ -42,14 +43,13 @@ module Motion_Director_V1_1 (
             force_stop <= 0;
         end
         if (i_stop) begin
-            force_stop <= i_motion_axis_mask;
+            force_stop <= i_working_axis_mask;
         end
     end
 
-    localparam STAGE_IDLE = 0;
-    localparam STAGE_PREPARE_COMMANDS = 1;
-    localparam STAGE_EXECUTION = 2;
-    reg [1:0] stage;
+    reg is_under_preparation;
+    reg is_under_motion;
+    assign o_is_under_motion = is_under_motion;
 
     reg [31:0] time_counter;
     wire [31:0] time_counter_plus_one;
@@ -57,34 +57,52 @@ module Motion_Director_V1_1 (
 
     Adder adder1 (
         .DataA(time_counter),
-        .DataB(31'd1),
+        .DataB(1),
         .Result(time_counter_plus_one)
     );
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
-            stage <= STAGE_IDLE;
+            is_under_preparation <= 0;
             is_under_motion <= 0;
         end
         if (i_start) begin
-            stage <= STAGE_PREPARE_COMMANDS;
+            is_under_preparation <= 1;
             is_under_motion <= 0;
             time_counter <= 0;
         end
-        if (stage == STAGE_PREPARE_COMMANDS) begin
+        if (is_under_preparation) begin
             if (time_counter[20]) begin
-                stage <= STAGE_EXECUTION;
+                is_under_preparation <= 0;
                 time_counter <= 0;
                 is_under_motion <= 1;
             end else begin
                 time_counter <= time_counter_plus_one;
             end
-        end else if (stage == STAGE_EXECUTION) begin
+        end
+        if (is_under_motion) begin
             if (axis_halted == `MASK_ONES) begin
                 is_under_motion <= 0;
-                stage <= STAGE_IDLE;
             end
             time_counter <= time_counter_plus_one;
         end
     end
+
+    reg start_motion;
+    assign o_start_motion = start_motion;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            start_motion <= 0;
+        end
+        if (start_motion) begin
+            start_motion <= 0;
+        end
+        if (is_under_preparation) begin
+            if (time_counter[20]) begin
+                start_motion <= 1;
+            end
+        end
+    end
+
 endmodule

@@ -8,7 +8,7 @@ module Speed_Controller_V1_1 (
     input i_start,
     input i_start_keep_speed,
 
-    input i_is_under_motion,
+    input i_start_motion,
     input i_limit_triggered,
     input i_force_stop,
     input i_switch_to_next,
@@ -20,19 +20,37 @@ module Speed_Controller_V1_1 (
     output o_read_next_motion_bits,
 
     output [19:0] o_next_t,
-    output o_next_emit_pulse
+    output o_next_emit_pulse,
+    output o_next_reverse_direction
 );
     reg force_stop;
-    reg is_under_motion;
-    reg limit_triggered;
 
     always @(posedge i_sys_clock) begin
-        is_under_motion <= i_is_under_motion;
-        limit_triggered <= i_limit_triggered;
         force_stop <= i_force_stop;
     end
 
-    reg should_read_next_motion_bits;
+    reg is_under_motion;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_under_motion <= 0;
+        end
+        if (i_start_motion) begin
+            is_under_motion <= 1;
+        end
+    end
+
+    reg limit_triggered;
+
+    always @(posedge i_sys_clock) begin
+        limit_triggered <= i_limit_triggered;
+    end
+
+    reg has_next_motion;
+
+    always @(posedge i_sys_clock) begin
+        has_next_motion <= i_has_next_motion;
+    end
 
     reg read_next_motion_bits;
     reg read_next_motion_bits_delay1;
@@ -41,11 +59,6 @@ module Speed_Controller_V1_1 (
     assign o_read_next_motion_bits = read_next_motion_bits;
 
     always @(posedge i_sys_clock) begin
-        if (should_read_next_motion_bits) begin
-            read_next_motion_bits <= i_has_next_motion;
-        end else begin
-            read_next_motion_bits <= 0;
-        end
         read_next_motion_bits_delay1 <= read_next_motion_bits;
         has_read_next_motion_bits <= read_next_motion_bits_delay1;
         next_motion_bits_ready <= has_read_next_motion_bits;
@@ -143,23 +156,21 @@ module Speed_Controller_V1_1 (
             mode <= MODE_IDLE;
             motion_valid <= 0;
         end
-        if (i_reset) begin
-            should_read_next_motion_bits <= 0;
+        if (i_reset || read_next_motion_bits) begin
+            read_next_motion_bits <= 0;
         end
         if (i_start) begin
-            should_read_next_motion_bits <= 1;
-        end
-        if (should_read_next_motion_bits & i_has_next_motion) begin
-            should_read_next_motion_bits <= 0;
+            read_next_motion_bits <= has_next_motion;
         end
         if (stage == STAGE_IDLE && mode != MODE_IDLE) begin
             if (should_calculate_next_t) begin
                 if (command_shifted) begin
-                    command_count <= command_count_minus_one;
-                    if (command_count == 1) begin
+                    if (command_count == 0) begin
                         mode <= MODE_IDLE;
                         motion_valid <= 0;
-                        should_read_next_motion_bits <= 1;
+                        read_next_motion_bits <= has_next_motion;
+                    end else begin
+                        command_count <= command_count_minus_one;
                     end
                 end
             end
@@ -172,23 +183,22 @@ module Speed_Controller_V1_1 (
                 case (motion[34:33])
                     2'b00: begin
                         bit_mode <= 5'b00010;
-                        command_count <= 16;
+                        command_count <= 16 - 1;
                     end
                     2'b01: begin
                         bit_mode <= 5'b00100;
-                        command_count <= 11;
+                        command_count <= 11 - 1;
                     end
                     2'b10: begin
                         bit_mode <= 5'b01000;
-                        command_count <= 8;
+                        command_count <= 8 - 1;
                     end
                     2'b11: begin
                         bit_mode <= 5'b10000;
-                        command_count <= 6;
+                        command_count <= 6 - 1;
                     end
                 endcase
             end else begin
-                sign_normal_mode <= 0;
                 case (motion[34:33])
                     2'b00: begin
                         if (motion[32]) begin
@@ -197,41 +207,29 @@ module Speed_Controller_V1_1 (
                             mode <= MODE_PARSING_T;
                         end
                         bit_mode <= 5'b00000;
-                        command_count <= 1;
+                        command_count <= 1 - 1;
                     end
                     2'b01: begin
                         mode <= MODE_PARSING_DT;
                         if (motion[32]) begin
                             bit_mode <= 5'b00001;
                             sign_nonnegative_mode <= motion[31];
-                            command_count <= 31;
+                            command_count <= 31 - 1;
                         end else begin
                             bit_mode <= 5'b00000;
-                            command_count <= 2;
+                            command_count <= 2 - 1;
                         end
                     end
-                    2'b10: begin
+                    default: begin
                         mode <= MODE_PARSING_DDT;
                         sign_normal_mode <= 0;
-                        sign_nonnegative_mode <= 1;
+                        sign_nonnegative_mode <= !motion[33];
                         if (motion[32]) begin
                             bit_mode <= 5'b00010;
-                            command_count <= 16;
+                            command_count <= 16 - 1;
                         end else begin
                             bit_mode <= 5'b00001;
-                            command_count <= 32;
-                        end
-                    end
-                    2'b11: begin
-                        mode <= MODE_PARSING_DDT;
-                        sign_normal_mode <= 0;
-                        sign_nonnegative_mode <= 0;
-                        if (motion[32]) begin
-                            bit_mode <= 5'b00010;
-                            command_count <= 16;
-                        end else begin
-                            bit_mode <= 5'b00001;
-                            command_count <= 32;
+                            command_count <= 32 - 1;
                         end
                     end
                 endcase
@@ -274,10 +272,11 @@ module Speed_Controller_V1_1 (
         .DataB(64'd1),
         .Result(next_ddt)
     );
-    
-    reg should_set_t;
+
     reg next_should_emit_pulse;
+    reg next_reverse_direction;
     assign o_next_emit_pulse = next_should_emit_pulse;
+    assign o_next_reverse_direction = next_reverse_direction;
 
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
@@ -296,11 +295,7 @@ module Speed_Controller_V1_1 (
         end
         if (stage == STAGE_GETTING_DT) begin
             dt <= next_dt;
-            if (should_set_t) begin
-                stage <= STAGE_GETTING_T;
-            end else begin
-                stage <= STAGE_IDLE;
-            end
+            stage <= STAGE_GETTING_T;
         end
         if (stage == STAGE_GETTING_T) begin
             t <= next_t;
@@ -316,13 +311,14 @@ module Speed_Controller_V1_1 (
                 case (mode)
                     MODE_PARSING_T: begin
                         t <= motion[19:0];
-                        next_should_emit_pulse <= motion[20];
-                        if (motion[21]) begin
+                        if (motion[31]) begin
                             stage <= STAGE_GETTING_EMIT_TIME;
+                            next_should_emit_pulse <= motion[30];
+                            next_reverse_direction <= motion[29];
                         end
                     end
                     MODE_PARSING_DT: begin
-                        stage <= STAGE_GETTING_T;
+                        next_reverse_direction <= 0;
                         if (bit_mode[1]) begin
                             if (sign_nonnegative_mode) begin
                                 dt[19:1] <= 0;
@@ -335,7 +331,7 @@ module Speed_Controller_V1_1 (
                                 end
                             end
                             next_should_emit_pulse <= 1;
-                            should_set_t <= 1;
+                            stage <= STAGE_GETTING_T;
                         end else begin
                             if (motion[23]) begin
                                 dt[19:10] <= 11'h7ff;
@@ -344,12 +340,14 @@ module Speed_Controller_V1_1 (
                             end
                             dt[9:0] <= motion[22:13];
                             next_should_emit_pulse <= motion[24];
-                            should_set_t <= motion[25];
+                            if (motion[25]) begin
+                                stage <= STAGE_GETTING_T;
+                            end
                         end
                     end
                     MODE_PARSING_DDT: begin
+                        next_reverse_direction <= 0;
                         stage <= STAGE_GETTING_DT;
-                        should_set_t <= 1;
                         next_should_emit_pulse <= 1;
                         if (bit_mode[1]) begin
                             if (sign_nonnegative_mode) begin
@@ -412,7 +410,7 @@ module Speed_Controller_V1_1 (
                     end
                     MODE_END_OF_MOTION: begin
                         next_should_emit_pulse <= 0;
-                        next_t_prepared <= 0;
+                        next_t_prepared <= 1;
                     end
                 endcase
             end
@@ -422,7 +420,6 @@ module Speed_Controller_V1_1 (
                 ddt <= 0;
                 stage <= STAGE_GETTING_DDT;
                 next_t_prepared <= 0;
-                should_set_t <= 1;
             end
         end
         if (i_switch_to_next && !next_t_prepared && stopping_phase) begin
@@ -434,6 +431,17 @@ module Speed_Controller_V1_1 (
                     next_should_emit_pulse <= 1;
                 end
             end
+        end
+    end
+
+    reg current_naturally_stopped;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            current_naturally_stopped <= 0;
+        end
+        if (i_switch_to_next) begin
+            current_naturally_stopped <= mode == MODE_END_OF_MOTION;
         end
     end
 
@@ -464,7 +472,8 @@ module Speed_Controller_V1_1 (
             end
         end
         if (is_under_motion && !stopping_phase) begin
-            if (limit_triggered || force_stop || (!next_t_prepared && i_switch_to_next && stop_on_invalid_instruction)) begin
+            if (current_naturally_stopped || limit_triggered || force_stop
+            || (i_switch_to_next && (!next_t_prepared && stop_on_invalid_instruction))) begin
                 stopping_phase <= 1;
                 if (!next_should_emit_pulse) begin
                     halted <= 1;
@@ -481,7 +490,7 @@ module Speed_Controller_V1_1 (
             if (!next_t_prepared && i_switch_to_next && stop_on_invalid_instruction) begin
                 cause_of_stopping <= CAUSE_MOTION_EXHAUSTED;
             end
-            if (should_calculate_next_t && mode == MODE_END_OF_MOTION) begin
+            if (current_naturally_stopped) begin
                 cause_of_stopping <= CAUSE_NATURAL_STOP;
             end
         end
