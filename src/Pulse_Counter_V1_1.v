@@ -4,26 +4,55 @@ module Pulse_Counter_V1_1 (
     input i_reset,
     input i_clear,
     input i_enable_pulse,
+    input i_reverse_direction,
 
-    output [31:0] o_count
+    output [31:0] o_positive_count,
+    output [31:0] o_negative_count
 );
-    reg [31:0] count;
-    wire [31:0] next_count;
+    reg is_positive;
 
-    assign o_count = count;
+    always @(posedge i_sys_clock) begin
+        if (i_reset || i_clear) begin
+            is_positive <= 1;
+        end
+        if (i_reverse_direction) begin
+            is_positive <= !is_positive;
+        end
+    end
 
-    Adder adder (
-        .DataA(count),
+    reg [19:0] positive_count;
+    reg [19:0] negative_count;
+
+    assign o_positive_count = { 12'd0, positive_count };
+    assign o_negative_count = { 12'd0, negative_count };
+
+    wire [19:0] positive_count_plus_one;
+
+    Adder adder1 (
+        .DataA(positive_count),
         .DataB(1),
-        .Result(next_count)
+        .Result(positive_count_plus_one)
+    );
+
+    wire [19:0] negative_count_plus_one;
+
+    Adder adder2 (
+        .DataA(negative_count),
+        .DataB(1),
+        .Result(negative_count_plus_one)
     );
 
     always @(posedge i_sys_clock) begin
         if (i_reset || i_clear) begin
-            count <= 0;
+            positive_count <= 0;
+            negative_count <= 0;
         end
         if (i_enable_pulse) begin
-            count <= next_count;
+            if (is_positive) begin
+                positive_count <= positive_count_plus_one;
+            end else begin
+                negative_count <= negative_count_plus_one;
+            end
         end
     end
 

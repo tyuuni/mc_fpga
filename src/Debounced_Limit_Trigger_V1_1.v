@@ -12,13 +12,24 @@ module Debounced_Limit_Trigger_V1_1 (
     input i_enable,
     input i_enable_positive_direction,
 
-    input i_is_under_motion,
+    input i_start_motion,
 
     input i_positive_limit_switch_signal,
     input i_negative_limit_switch_signal,
 
     output reg o_is_triggered
 );
+    reg is_under_motion;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_under_motion <= 0;
+        end
+        if (i_start_motion) begin
+            is_under_motion <= 1;
+        end
+    end
+
     reg [4:0] trigger;
 
     reg is_enabled;
@@ -51,7 +62,7 @@ module Debounced_Limit_Trigger_V1_1 (
         end else begin
             trigger <= { trigger[3:0], sampled_untriggered };
         end
-        if (is_enabled && i_is_under_motion) begin
+        if (is_enabled && is_under_motion) begin
             if (trigger == 0) begin
                 o_is_triggered <= 1;
             end
