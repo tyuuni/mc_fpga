@@ -79,7 +79,7 @@ module Speed_Controller_V1_1 (
     reg [2:0] mode;
 
     reg next_t_prepared;
-    
+
     reg sign_nonnegative_mode;
     reg sign_normal_mode;
     reg [5:1] bit_mode;
@@ -87,8 +87,8 @@ module Speed_Controller_V1_1 (
 
     wire [6:0] command_count_minus_one;
     Adder count_decrement (
-        .DataA(command_count),
-        .DataB(64'hffffffffffffffff),
+        .DataA (command_count),
+        .DataB (64'hffffffffffffffff),
         .Result(command_count_minus_one)
     );
 
@@ -108,7 +108,7 @@ module Speed_Controller_V1_1 (
         end
         if (!command_shifted && motion_valid) begin
             command_shifts <= command_shifts - 1;
-            motion[32:0] <= { motion[31:0], 1'b0 };
+            motion[32:0]   <= {motion[31:0], 1'b0};
             if (command_shifts == 1) begin
                 command_shifted <= 1;
             end
@@ -147,7 +147,7 @@ module Speed_Controller_V1_1 (
         end
     end
 
-    reg stopping_phase;
+    reg  stopping_phase;
 
     wire should_calculate_next_t = !next_t_prepared && !stopping_phase && motion_valid;
 
@@ -250,26 +250,26 @@ module Speed_Controller_V1_1 (
     wire [19:0] next_ddt;
 
     Adder adder_emit_time (
-        .DataA(emit_time),
-        .DataB(t),
+        .DataA (emit_time),
+        .DataB (t),
         .Result(next_emit_time)
     );
 
     Adder adder_t (
-        .DataA(t),
-        .DataB(dt),
+        .DataA (t),
+        .DataB (dt),
         .Result(next_t)
     );
 
     Adder adder_dt (
-        .DataA(dt),
-        .DataB(ddt),
+        .DataA (dt),
+        .DataB (ddt),
         .Result(next_dt)
     );
 
-     Adder adder_ddt (
-        .DataA(ddt),
-        .DataB(64'd1),
+    Adder adder_ddt (
+        .DataA (ddt),
+        .DataB (64'd1),
         .Result(next_ddt)
     );
 
@@ -290,7 +290,7 @@ module Speed_Controller_V1_1 (
             next_t_prepared <= 0;
         end
         if (stage == STAGE_GETTING_DDT) begin
-            ddt <= next_ddt;
+            ddt   <= next_ddt;
             stage <= STAGE_GETTING_DT;
         end
         if (stage == STAGE_GETTING_DT) begin
@@ -372,12 +372,12 @@ module Speed_Controller_V1_1 (
                             end else begin
                                 if (sign_nonnegative_mode) begin
                                     ddt[19:2] <= 0;
-                                    ddt[1:0] <= motion[31:30];
+                                    ddt[1:0]  <= motion[31:30];
                                 end else begin
                                     if (motion[31:30] == 0) begin
                                         ddt <= 0;
                                     end else begin
-                                        ddt[1:0] <= motion[31:30];
+                                        ddt[1:0]  <= motion[31:30];
                                         ddt[19:2] <= 18'h3ffff;
                                     end
                                 end
@@ -494,7 +494,7 @@ module Speed_Controller_V1_1 (
                 cause_of_stopping <= CAUSE_NATURAL_STOP;
             end
         end
-        
+
         if (is_under_motion) begin
             if (stopping_phase && !next_should_emit_pulse && i_switch_to_next) begin
                 halted <= 1;

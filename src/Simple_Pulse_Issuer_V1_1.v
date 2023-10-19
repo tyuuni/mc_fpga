@@ -2,7 +2,7 @@
 module Simple_Pulse_Issuer_V1_1 (
     input i_sys_clock,
     input i_config,
-    input [7:0] i_config_pulse_width_bits,
+    input [8:0] i_config_pulse_width_bits,
     input i_config_pulse_enabling_voltage_polarity,
 
     input i_reset,
@@ -13,7 +13,7 @@ module Simple_Pulse_Issuer_V1_1 (
     output o_reverse_direction
 );
     // 配置
-    reg [7:0] pulse_width;
+    reg [8:0] pulse_width;
     reg pulse_enabling_voltage_polarity;
 
     reg should_reverse_direction;
@@ -31,12 +31,12 @@ module Simple_Pulse_Issuer_V1_1 (
         end
     end
 
-    reg [7:0] pulse_width_counter;
-    wire [7:0] pulse_width_counter_minus_one;
+    reg [8:0] pulse_width_counter;
+    wire [8:0] pulse_width_counter_minus_one;
 
     Adder subtractor (
         .DataA(pulse_width_counter),
-        .DataB(8'hff),
+        .DataB(9'h1ff),
         .Result(pulse_width_counter_minus_one)
     );
 

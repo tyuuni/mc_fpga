@@ -97,7 +97,7 @@ module Top_V1_1(
     wire polarity_config_pulse_enabling_voltage_polarity;
     wire polarity_config_positive_limit_switch_enabling_polarity;
     wire polarity_config_negative_limit_switch_enabling_polarity;
-    wire [7:0] polarity_config_pulse_width;
+    wire [8:0] polarity_config_pulse_width;
 
     wire set_triggers;
     wire [`AXIS_NUMBER - 1:0] enable_triggers;
