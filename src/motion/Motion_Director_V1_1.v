@@ -18,7 +18,7 @@ module Motion_Director_V1_1 (
     output [31:0] o_elapsed_time
 );
     reg [`AXIS_NUMBER - 1:0] axis_halted;
-    
+
     always @(posedge i_sys_clock) begin
         axis_halted <= i_axis_halted;
     end
@@ -51,15 +51,25 @@ module Motion_Director_V1_1 (
     reg is_under_motion;
     assign o_is_under_motion = is_under_motion;
 
-    reg [31:0] time_counter;
+    reg  [31:0] time_counter;
     wire [31:0] time_counter_plus_one;
     assign o_elapsed_time = time_counter;
 
     Adder adder1 (
-        .DataA(time_counter),
-        .DataB(1),
+        .DataA (time_counter),
+        .DataB (1),
         .Result(time_counter_plus_one)
     );
+
+    always @(posedge i_sys_clock) begin
+        if (i_start || (is_under_preparation && time_counter[20])) begin
+            time_counter <= 0;
+        end else begin
+            if (is_under_preparation || is_under_motion) begin
+                time_counter <= time_counter_plus_one;
+            end
+        end
+    end
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
@@ -69,22 +79,17 @@ module Motion_Director_V1_1 (
         if (i_start) begin
             is_under_preparation <= 1;
             is_under_motion <= 0;
-            time_counter <= 0;
         end
         if (is_under_preparation) begin
             if (time_counter[20]) begin
                 is_under_preparation <= 0;
-                time_counter <= 0;
                 is_under_motion <= 1;
-            end else begin
-                time_counter <= time_counter_plus_one;
             end
         end
         if (is_under_motion) begin
             if (axis_halted == `MASK_ONES) begin
                 is_under_motion <= 0;
             end
-            time_counter <= time_counter_plus_one;
         end
     end
 
@@ -98,10 +103,8 @@ module Motion_Director_V1_1 (
         if (start_motion) begin
             start_motion <= 0;
         end
-        if (is_under_preparation) begin
-            if (time_counter[20]) begin
-                start_motion <= 1;
-            end
+        if (is_under_preparation && time_counter[20]) begin
+            start_motion <= 1;
         end
     end
 

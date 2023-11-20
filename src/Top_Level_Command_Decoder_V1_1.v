@@ -19,7 +19,7 @@ module Top_Level_Command_Decoder_V1_1 (
     output o_polarity_config_pulse_enabling_voltage_polarity,
     output o_polarity_config_positive_limit_switch_enabling_polarity,
     output o_polarity_config_negative_limit_switch_enabling_polarity,
-    output [7:0] o_polarity_config_pulse_width,
+    output [8:0] o_polarity_config_pulse_width,
 
     output o_trigger_config_ready,
     output [`AXIS_NUMBER - 1:0] o_trigger_config_enable,
@@ -101,7 +101,7 @@ module Top_Level_Command_Decoder_V1_1 (
     assign o_polarity_config_pulse_enabling_voltage_polarity = instruction_bits[46];
     assign o_polarity_config_positive_limit_switch_enabling_polarity = instruction_bits[45];
     assign o_polarity_config_negative_limit_switch_enabling_polarity = instruction_bits[44];
-    assign o_polarity_config_pulse_width = instruction_bits[39:32];
+    assign o_polarity_config_pulse_width = instruction_bits[40:32];
 
     always @(posedge i_sys_clock) begin
         if (polarity_config_ready) begin
