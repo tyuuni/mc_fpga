@@ -4,6 +4,7 @@ module Motion_Director_V1_1 (
     input i_sys_clock,
     input [`AXIS_NUMBER - 1:0] i_axis_halted,
 
+    output o_initial,
     output o_start_motion,
     output [`AXIS_NUMBER - 1:0] o_motion_axis_mask,
     output o_is_under_motion,
@@ -47,8 +48,10 @@ module Motion_Director_V1_1 (
         end
     end
 
-    reg is_under_preparation;
+    reg is_under_preparation_stg1;
+    reg is_under_preparation_stg2;
     reg is_under_motion;
+
     assign o_is_under_motion = is_under_motion;
 
     reg  [31:0] time_counter;
@@ -61,11 +64,13 @@ module Motion_Director_V1_1 (
         .Result(time_counter_plus_one)
     );
 
+    wire prepration_time_over = time_counter[10];
+
     always @(posedge i_sys_clock) begin
-        if (i_start || (is_under_preparation && time_counter[20])) begin
+        if (i_start || ((is_under_preparation_stg1 || is_under_preparation_stg2) && prepration_time_over)) begin
             time_counter <= 0;
         end else begin
-            if (is_under_preparation || is_under_motion) begin
+            if (is_under_preparation_stg1 || is_under_preparation_stg2 || is_under_motion) begin
                 time_counter <= time_counter_plus_one;
             end
         end
@@ -73,23 +78,60 @@ module Motion_Director_V1_1 (
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
-            is_under_preparation <= 0;
+            is_under_preparation_stg1 <= 0;
+        end
+        if (i_start) begin
+            is_under_preparation_stg1 <= 1;
+        end
+        if (is_under_preparation_stg1 && prepration_time_over) begin
+            is_under_preparation_stg1 <= 0;
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_under_preparation_stg2 <= 0;
+        end
+        if (i_start) begin
+            is_under_preparation_stg2 <= 0;
+        end
+        if (is_under_preparation_stg1 && prepration_time_over) begin
+            is_under_preparation_stg2 <= 1;
+        end
+        if (is_under_preparation_stg2 && prepration_time_over) begin
+            is_under_preparation_stg2 <= 0;
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
             is_under_motion <= 0;
         end
         if (i_start) begin
-            is_under_preparation <= 1;
             is_under_motion <= 0;
         end
-        if (is_under_preparation) begin
-            if (time_counter[20]) begin
-                is_under_preparation <= 0;
-                is_under_motion <= 1;
-            end
+        if (is_under_preparation_stg2 && prepration_time_over) begin
+            is_under_motion <= 1;
         end
         if (is_under_motion) begin
             if (axis_halted == `MASK_ONES) begin
                 is_under_motion <= 0;
             end
+        end
+    end
+
+    reg initial_state_ready;
+    assign o_initial = initial_state_ready;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            initial_state_ready <= 0;
+        end
+        if (initial_state_ready) begin
+            initial_state_ready <= 0;
+        end
+        if (is_under_preparation_stg1 && prepration_time_over) begin
+            initial_state_ready <= 1;
         end
     end
 
@@ -103,7 +145,7 @@ module Motion_Director_V1_1 (
         if (start_motion) begin
             start_motion <= 0;
         end
-        if (is_under_preparation && time_counter[20]) begin
+        if (is_under_preparation_stg2 && prepration_time_over) begin
             start_motion <= 1;
         end
     end
