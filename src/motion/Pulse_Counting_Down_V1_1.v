@@ -3,6 +3,7 @@
 module Pulse_Counting_Down_V1_1 (
     input i_sys_clock,
     input i_reset,
+    input i_initial,
     input i_start_motion,
     input i_halted,
     input i_next_emit_pulse,
@@ -39,12 +40,10 @@ module Pulse_Counting_Down_V1_1 (
 
     wire has_counted_down = is_under_motion && !halted && (motion_time[19:10] == next_t[19:10] && motion_time[9:0] == next_t[9:0]);
 
-    wire should_switch = i_start_motion || has_counted_down;
-
     reg [19:0] next_t;
 
     always @(posedge i_sys_clock) begin
-        if (should_switch) begin
+        if (i_initial || has_counted_down) begin
             next_t <= i_next_t;
         end
     end
@@ -52,7 +51,7 @@ module Pulse_Counting_Down_V1_1 (
     reg should_emit_pulse;
 
     always @(posedge i_sys_clock) begin
-        if (should_switch) begin
+        if (i_initial || has_counted_down) begin
             should_emit_pulse <= i_next_emit_pulse;
         end
     end
@@ -60,7 +59,7 @@ module Pulse_Counting_Down_V1_1 (
     reg should_reverse_direction;
 
     always @(posedge i_sys_clock) begin
-        if (should_switch) begin
+        if (has_counted_down) begin
             should_reverse_direction <= i_next_reverse_direction;
         end
     end
@@ -72,7 +71,7 @@ module Pulse_Counting_Down_V1_1 (
         if (switch_to_next) begin
             switch_to_next <= 0;
         end
-        if (should_switch) begin
+        if (has_counted_down) begin
             switch_to_next <= 1;
         end
     end
@@ -84,7 +83,7 @@ module Pulse_Counting_Down_V1_1 (
         if (enable_pulse) begin
             enable_pulse <= 0;
         end
-        if (should_switch) begin
+        if (has_counted_down) begin
             enable_pulse <= should_emit_pulse;
         end
     end
@@ -96,7 +95,7 @@ module Pulse_Counting_Down_V1_1 (
         if (reverse_direction) begin
             reverse_direction <= 0;
         end
-        if (should_switch) begin
+        if (has_counted_down) begin
             reverse_direction <= should_reverse_direction;
         end
     end

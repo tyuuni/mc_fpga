@@ -338,6 +338,7 @@ module Top_V1_1 (
         .o_next_buffer_empty(axis_next_buffer_empty[`AXIS_FIVE])
     );
 
+    wire preprare_first_pulse;
     wire [`AXIS_NUMBER - 1:0] force_stop;
     wire [`AXIS_NUMBER - 1:0] axis_halted;
     wire [31:0] elapsed_time;
@@ -346,6 +347,7 @@ module Top_V1_1 (
         .i_sys_clock  (sys_clock),
         .i_axis_halted(axis_halted),
 
+        .o_initial(preprare_first_pulse),
         .o_start_motion(start_motion),
         .o_is_under_motion(is_under_motion),
         .o_force_stop(force_stop),
@@ -373,6 +375,7 @@ module Top_V1_1 (
     Pulse_Counting_Down_V1_1 axis0_counting_down (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
+        .i_initial(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_ONE]),
         .i_halted(axis_halted[`AXIS_ONE]),
         .i_next_emit_pulse(axis_next_emit_pulse[`AXIS_ONE]),
@@ -387,6 +390,7 @@ module Top_V1_1 (
     Pulse_Counting_Down_V1_1 axis1_counting_down (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
+        .i_initial(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_TWO]),
         .i_halted(axis_halted[`AXIS_TWO]),
         .i_next_emit_pulse(axis_next_emit_pulse[`AXIS_TWO]),
@@ -401,6 +405,7 @@ module Top_V1_1 (
     Pulse_Counting_Down_V1_1 axis2_counting_down (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
+        .i_initial(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_THREE]),
         .i_halted(axis_halted[`AXIS_THREE]),
         .i_next_emit_pulse(axis_next_emit_pulse[`AXIS_THREE]),
@@ -415,6 +420,7 @@ module Top_V1_1 (
     Pulse_Counting_Down_V1_1 axis3_counting_down (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
+        .i_initial(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FOUR]),
         .i_halted(axis_halted[`AXIS_FOUR]),
         .i_next_emit_pulse(axis_next_emit_pulse[`AXIS_FOUR]),
@@ -429,6 +435,7 @@ module Top_V1_1 (
     Pulse_Counting_Down_V1_1 axis4_counting_down (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
+        .i_initial(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FIVE]),
         .i_halted(axis_halted[`AXIS_FIVE]),
         .i_next_emit_pulse(axis_next_emit_pulse[`AXIS_FIVE]),
@@ -446,6 +453,7 @@ module Top_V1_1 (
         .i_start(start_work & working_axis_mask[`AXIS_ONE]),
         .i_start_keep_speed(start_work_keep_speed),
 
+        .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_ONE]),
         .i_force_stop(force_stop[`AXIS_ONE]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_ONE]),
@@ -466,6 +474,7 @@ module Top_V1_1 (
         .i_start(start_work & working_axis_mask[`AXIS_TWO]),
         .i_start_keep_speed(start_work_keep_speed),
 
+        .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_TWO]),
         .i_force_stop(force_stop[`AXIS_TWO]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_TWO]),
@@ -486,6 +495,7 @@ module Top_V1_1 (
         .i_start(start_work & working_axis_mask[`AXIS_THREE]),
         .i_start_keep_speed(start_work_keep_speed),
 
+        .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_THREE]),
         .i_force_stop(force_stop[`AXIS_THREE]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_THREE]),
@@ -506,6 +516,7 @@ module Top_V1_1 (
         .i_start(start_work & working_axis_mask[`AXIS_FOUR]),
         .i_start_keep_speed(start_work_keep_speed),
 
+        .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FOUR]),
         .i_force_stop(force_stop[`AXIS_FOUR]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_FOUR]),
@@ -526,6 +537,7 @@ module Top_V1_1 (
         .i_start(start_work & working_axis_mask[`AXIS_FIVE]),
         .i_start_keep_speed(start_work_keep_speed),
 
+        .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FIVE]),
         .i_force_stop(force_stop[`AXIS_FIVE]),
         .i_limit_triggered(axis_limit_triggered[`AXIS_FIVE]),
