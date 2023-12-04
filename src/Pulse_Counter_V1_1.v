@@ -6,8 +6,13 @@ module Pulse_Counter_V1_1 (
     input i_enable_pulse,
     input i_reverse_direction,
 
-    output [31:0] o_positive_count,
-    output [31:0] o_negative_count
+    input i_record_current,
+
+    output [19:0] o_positive_count,
+    output [19:0] o_negative_count,
+
+    output [19:0] o_recorded_positive_count,
+    output [19:0] o_recorded_negative_count
 );
     reg is_positive;
 
@@ -23,22 +28,22 @@ module Pulse_Counter_V1_1 (
     reg [19:0] positive_count;
     reg [19:0] negative_count;
 
-    assign o_positive_count = { 12'd0, positive_count };
-    assign o_negative_count = { 12'd0, negative_count };
+    assign o_positive_count = {12'd0, positive_count};
+    assign o_negative_count = {12'd0, negative_count};
 
     wire [19:0] positive_count_plus_one;
 
     Adder adder1 (
-        .DataA(positive_count),
-        .DataB(1),
+        .DataA (positive_count),
+        .DataB (1),
         .Result(positive_count_plus_one)
     );
 
     wire [19:0] negative_count_plus_one;
 
     Adder adder2 (
-        .DataA(negative_count),
-        .DataB(1),
+        .DataA (negative_count),
+        .DataB (1),
         .Result(negative_count_plus_one)
     );
 
@@ -53,6 +58,27 @@ module Pulse_Counter_V1_1 (
             end else begin
                 negative_count <= negative_count_plus_one;
             end
+        end
+    end
+
+    reg recorded_positive_count;
+    reg recorded_negative_count;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset || i_clear) begin
+            recorded_positive_count <= 0;
+        end
+        if (i_record_current) begin
+            recorded_positive_count <= negative_count;
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset || i_clear) begin
+            recorded_negative_count <= 0;
+        end
+        if (i_record_current) begin
+            recorded_negative_count <= positive_count;
         end
     end
 

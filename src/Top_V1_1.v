@@ -158,6 +158,7 @@ module Top_V1_1 (
     wire start_motion;
     wire is_under_motion;
     wire [`AXIS_NUMBER - 1:0] axis_limit_triggered_duraing_motion;
+    wire [`AXIS_NUMBER - 1:0] axis_triggered_instant;
     wire [`AXIS_NUMBER - 1:0] axis_positive_limit_triggered;
     wire [`AXIS_NUMBER - 1:0] axis_negative_limit_triggered;
 
@@ -172,6 +173,7 @@ module Top_V1_1 (
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_ONE]),
         .i_positive_limit_switch_signal(i_axis0_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis0_negative_limit_switch_signal),
+        .o_triggered(axis_triggered_instant[`AXIS_ONE]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_ONE]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_ONE]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_ONE])
@@ -188,6 +190,7 @@ module Top_V1_1 (
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_TWO]),
         .i_positive_limit_switch_signal(i_axis1_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
+        .o_triggered(axis_triggered_instant[`AXIS_TWO]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_TWO]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_TWO]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_TWO])
@@ -204,6 +207,7 @@ module Top_V1_1 (
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_THREE]),
         .i_positive_limit_switch_signal(i_axis2_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis2_negative_limit_switch_signal),
+        .o_triggered(axis_triggered_instant[`AXIS_THREE]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_THREE]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_THREE]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_THREE])
@@ -220,6 +224,7 @@ module Top_V1_1 (
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FOUR]),
         .i_positive_limit_switch_signal(i_axis3_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis3_negative_limit_switch_signal),
+        .o_triggered(axis_triggered_instant[`AXIS_FOUR]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_FOUR]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_FOUR]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_FOUR])
@@ -236,6 +241,7 @@ module Top_V1_1 (
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FIVE]),
         .i_positive_limit_switch_signal(i_axis4_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis4_negative_limit_switch_signal),
+        .o_triggered(axis_triggered_instant[`AXIS_FIVE]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_FIVE]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_FIVE]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_FIVE])
@@ -638,16 +644,27 @@ module Top_V1_1 (
         .o_reverse_direction(reverse_directions[`AXIS_FIVE])
     );
 
-    wire [31:0] axis0_positive_pulse_count;
-    wire [31:0] axis0_negative_pulse_count;
-    wire [31:0] axis1_positive_pulse_count;
-    wire [31:0] axis1_negative_pulse_count;
-    wire [31:0] axis2_positive_pulse_count;
-    wire [31:0] axis2_negative_pulse_count;
-    wire [31:0] axis3_positive_pulse_count;
-    wire [31:0] axis3_negative_pulse_count;
-    wire [31:0] axis4_positive_pulse_count;
-    wire [31:0] axis4_negative_pulse_count;
+    wire [19:0] axis0_positive_pulse_count;
+    wire [19:0] axis0_negative_pulse_count;
+    wire [19:0] axis1_positive_pulse_count;
+    wire [19:0] axis1_negative_pulse_count;
+    wire [19:0] axis2_positive_pulse_count;
+    wire [19:0] axis2_negative_pulse_count;
+    wire [19:0] axis3_positive_pulse_count;
+    wire [19:0] axis3_negative_pulse_count;
+    wire [19:0] axis4_positive_pulse_count;
+    wire [19:0] axis4_negative_pulse_count;
+
+    wire [19:0] axis0_positive_pulse_count_on_limit_triggered;
+    wire [19:0] axis0_negative_pulse_count_on_limit_triggered;
+    wire [19:0] axis1_positive_pulse_count_on_limit_triggered;
+    wire [19:0] axis1_negative_pulse_count_on_limit_triggered;
+    wire [19:0] axis2_positive_pulse_count_on_limit_triggered;
+    wire [19:0] axis2_negative_pulse_count_on_limit_triggered;
+    wire [19:0] axis3_positive_pulse_count_on_limit_triggered;
+    wire [19:0] axis3_negative_pulse_count_on_limit_triggered;
+    wire [19:0] axis4_positive_pulse_count_on_limit_triggered;
+    wire [19:0] axis4_negative_pulse_count_on_limit_triggered;
 
     Pulse_Counter_V1_1 axis0_pulse_counter (
         .i_sys_clock(sys_clock),
@@ -655,8 +672,11 @@ module Top_V1_1 (
         .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_ONE] ^ directions[`AXIS_ONE])),
         .i_enable_pulse(enable_pulses[`AXIS_ONE]),
         .i_reverse_direction(reverse_directions[`AXIS_ONE]),
+        .i_record_current(axis_triggered_instant[`AXIS_ONE]),
         .o_positive_count(axis0_positive_pulse_count),
-        .o_negative_count(axis0_negative_pulse_count)
+        .o_negative_count(axis0_negative_pulse_count),
+        .o_recorded_positive_count(axis0_positive_pulse_count_on_limit_triggered),
+        .o_recorded_negative_count(axis0_negative_pulse_count_on_limit_triggered)
     );
 
     Pulse_Counter_V1_1 axis1_pulse_counter (
@@ -665,8 +685,11 @@ module Top_V1_1 (
         .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_TWO] ^ directions[`AXIS_TWO])),
         .i_enable_pulse(enable_pulses[`AXIS_TWO]),
         .i_reverse_direction(reverse_directions[`AXIS_TWO]),
+        .i_record_current(axis_triggered_instant[`AXIS_TWO]),
         .o_positive_count(axis1_positive_pulse_count),
-        .o_negative_count(axis1_negative_pulse_count)
+        .o_negative_count(axis1_negative_pulse_count),
+        .o_recorded_positive_count(axis1_positive_pulse_count_on_limit_triggered),
+        .o_recorded_negative_count(axis1_negative_pulse_count_on_limit_triggered)
     );
 
     Pulse_Counter_V1_1 axis2_pulse_counter (
@@ -675,8 +698,11 @@ module Top_V1_1 (
         .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_THREE] ^ directions[`AXIS_THREE])),
         .i_enable_pulse(enable_pulses[`AXIS_THREE]),
         .i_reverse_direction(reverse_directions[`AXIS_THREE]),
+        .i_record_current(axis_triggered_instant[`AXIS_THREE]),
         .o_positive_count(axis2_positive_pulse_count),
-        .o_negative_count(axis2_negative_pulse_count)
+        .o_negative_count(axis2_negative_pulse_count),
+        .o_recorded_positive_count(axis2_positive_pulse_count_on_limit_triggered),
+        .o_recorded_negative_count(axis2_negative_pulse_count_on_limit_triggered)
     );
 
     Pulse_Counter_V1_1 axis3_pulse_counter (
@@ -685,8 +711,11 @@ module Top_V1_1 (
         .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_FOUR] ^ directions[`AXIS_FOUR])),
         .i_enable_pulse(enable_pulses[`AXIS_FOUR]),
         .i_reverse_direction(reverse_directions[`AXIS_FOUR]),
+        .i_record_current(axis_triggered_instant[`AXIS_FOUR]),
         .o_positive_count(axis3_positive_pulse_count),
-        .o_negative_count(axis3_negative_pulse_count)
+        .o_negative_count(axis3_negative_pulse_count),
+        .o_recorded_positive_count(axis3_positive_pulse_count_on_limit_triggered),
+        .o_recorded_negative_count(axis3_negative_pulse_count_on_limit_triggered)
     );
 
     Pulse_Counter_V1_1 axis4_pulse_counter (
@@ -695,8 +724,11 @@ module Top_V1_1 (
         .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_FIVE] ^ directions[`AXIS_FIVE])),
         .i_enable_pulse(enable_pulses[`AXIS_FIVE]),
         .i_reverse_direction(reverse_directions[`AXIS_FIVE]),
+        .i_record_current(axis_triggered_instant[`AXIS_FIVE]),
         .o_positive_count(axis4_positive_pulse_count),
-        .o_negative_count(axis4_negative_pulse_count)
+        .o_negative_count(axis4_negative_pulse_count),
+        .o_recorded_positive_count(axis4_positive_pulse_count_on_limit_triggered),
+        .o_recorded_negative_count(axis4_negative_pulse_count_on_limit_triggered)
     );
 
     reg [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] reply_data_bits;
@@ -730,9 +762,9 @@ module Top_V1_1 (
                             1'd0,
                             3'b0
                         },
-                        {24'd0},
-                        32'd0,
-                        8'd0
+                        {16'd0},
+                        {4'd0, axis0_positive_pulse_count},
+                        {4'd0, axis0_negative_pulse_count}
                     };
                 end
                 2: begin
@@ -745,9 +777,9 @@ module Top_V1_1 (
                             1'd0,
                             3'b0
                         },
-                        {24'd0},
-                        32'd0,
-                        8'd0
+                        {16'd0},
+                        {4'd0, axis1_positive_pulse_count},
+                        {4'd0, axis1_negative_pulse_count}
                     };
                 end
                 3: begin
@@ -760,9 +792,9 @@ module Top_V1_1 (
                             1'd0,
                             3'b0
                         },
-                        {24'd0},
-                        32'd0,
-                        8'd0
+                        {16'd0},
+                        {4'd0, axis2_positive_pulse_count},
+                        {4'd0, axis2_negative_pulse_count}
                     };
                 end
                 4: begin
@@ -775,9 +807,9 @@ module Top_V1_1 (
                             1'd0,
                             3'b0
                         },
-                        {24'd0},
-                        32'd0,
-                        8'd0
+                        {16'd0},
+                        {4'd0, axis3_positive_pulse_count},
+                        {4'd0, axis3_negative_pulse_count}
                     };
                 end
                 5: begin
@@ -790,9 +822,9 @@ module Top_V1_1 (
                             1'd0,
                             3'b0
                         },
-                        {24'd0},
-                        32'd0,
-                        8'd0
+                        {16'd0},
+                        {4'd0, axis4_positive_pulse_count},
+                        {4'd0, axis4_negative_pulse_count}
                     };
                 end
             endcase
@@ -803,27 +835,37 @@ module Top_V1_1 (
                 end
                 1: begin
                     reply_data_bits <= {
-                        axis0_positive_pulse_count, axis0_negative_pulse_count, 8'd0
+                        {4'd0, axis0_positive_pulse_count_on_limit_triggered},
+                        {4'd0, axis0_negative_pulse_count_on_limit_triggered},
+                        24'd0
                     };
                 end
                 2: begin
                     reply_data_bits <= {
-                        axis1_positive_pulse_count, axis1_negative_pulse_count, 8'd0
+                        {4'd0, axis1_positive_pulse_count_on_limit_triggered},
+                        {4'd0, axis1_negative_pulse_count_on_limit_triggered},
+                        24'd0
                     };
                 end
                 3: begin
                     reply_data_bits <= {
-                        axis2_positive_pulse_count, axis2_negative_pulse_count, 8'd0
+                        {4'd0, axis2_positive_pulse_count_on_limit_triggered},
+                        {4'd0, axis2_negative_pulse_count_on_limit_triggered},
+                        24'd0
                     };
                 end
                 4: begin
                     reply_data_bits <= {
-                        axis3_positive_pulse_count, axis3_negative_pulse_count, 8'd0
+                        {4'd0, axis3_positive_pulse_count_on_limit_triggered},
+                        {4'd0, axis3_negative_pulse_count_on_limit_triggered},
+                        24'd0
                     };
                 end
                 5: begin
                     reply_data_bits <= {
-                        axis4_positive_pulse_count, axis4_negative_pulse_count, 8'd0
+                        {4'd0, axis4_positive_pulse_count_on_limit_triggered},
+                        {4'd0, axis4_negative_pulse_count_on_limit_triggered},
+                        24'd0
                     };
                 end
             endcase

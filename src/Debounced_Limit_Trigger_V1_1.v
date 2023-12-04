@@ -16,6 +16,7 @@ module Debounced_Limit_Trigger_V1_1 (
     input i_positive_limit_switch_signal,
     input i_negative_limit_switch_signal,
 
+    output o_triggered,
     output o_is_triggered_during_motion,
     output o_positive_triggered,
     output o_negative_triggered
@@ -108,9 +109,23 @@ module Debounced_Limit_Trigger_V1_1 (
         if (i_reset) begin
             is_triggered_during_motion <= 0;
         end
-        if (is_enabled && is_under_motion) begin
+        if (is_enabled && is_under_motion && !is_triggered_during_motion) begin
             if (positive_triggered || negative_triggered) begin
                 is_triggered_during_motion <= 1;
+            end
+        end
+    end
+
+    reg triggered_moment;
+    assign o_triggered = triggered_moment;
+
+    always @(posedge i_sys_clock) begin
+        if (triggered_moment) begin
+            triggered_moment <= 0;
+        end
+        if (is_enabled && is_under_motion && !is_triggered_during_motion) begin
+            if (positive_triggered || negative_triggered) begin
+                triggered_moment <= 1;
             end
         end
     end
