@@ -10,14 +10,15 @@ module Debounced_Limit_Trigger_V1_1 (
 
     input i_set,
     input i_enable,
-    input i_enable_positive_direction,
 
     input i_start_motion,
 
     input i_positive_limit_switch_signal,
     input i_negative_limit_switch_signal,
 
-    output reg o_is_triggered
+    output o_is_triggered_during_motion,
+    output o_positive_triggered,
+    output o_negative_triggered
 );
     reg is_under_motion;
 
@@ -30,16 +31,16 @@ module Debounced_Limit_Trigger_V1_1 (
         end
     end
 
-    reg [4:0] trigger;
-
     reg is_enabled;
-    reg is_monitoring_positive_direction;
+
+    always @(posedge i_sys_clock) begin
+        if (i_set) begin
+            is_enabled <= i_enable;
+        end
+    end
+
     reg positive_limit_switch_enabling_polarity;
     reg negative_limit_switch_enabling_polarity;
-
-    wire sampled_positive_untriggered = i_positive_limit_switch_signal ^ positive_limit_switch_enabling_polarity;
-    wire sampled_negative_untriggered = i_negative_limit_switch_signal ^ negative_limit_switch_enabling_polarity;
-    wire sampled_untriggered = is_monitoring_positive_direction ? sampled_positive_untriggered : sampled_negative_untriggered;
 
     always @(posedge i_sys_clock) begin
         if (i_config) begin
@@ -48,24 +49,70 @@ module Debounced_Limit_Trigger_V1_1 (
         end
     end
 
-    always @(posedge i_sys_clock) begin
-        if (i_set) begin
-            is_enabled <= i_enable;
-            is_monitoring_positive_direction <= i_enable_positive_direction;
-        end
-    end
+    wire positive_untriggered_this_moment = i_positive_limit_switch_signal ^ positive_limit_switch_enabling_polarity;
+    wire negative_untriggered_this_moment = i_negative_limit_switch_signal ^ negative_limit_switch_enabling_polarity;
+
+    reg [4:0] sampled_positive_untriggered;
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
-            o_is_triggered <= 0;
-            trigger <= 1;
+            sampled_positive_untriggered <= 1;
         end else begin
-            trigger <= { trigger[3:0], sampled_untriggered };
+            sampled_positive_untriggered <= {
+                sampled_positive_untriggered[3:0], positive_untriggered_this_moment
+            };
+        end
+    end
+
+    reg [4:0] sampled_negative_untriggered;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            sampled_negative_untriggered <= 1;
+        end else begin
+            sampled_negative_untriggered <= {
+                sampled_negative_untriggered[3:0], negative_untriggered_this_moment
+            };
+        end
+    end
+
+    reg positive_triggered;
+    assign o_positive_triggered = positive_triggered;
+
+    always @(posedge i_sys_clock) begin
+        if (sampled_positive_untriggered == 0) begin
+            positive_triggered <= 1;
+        end
+        if (sampled_positive_untriggered == 5'b1111) begin
+            positive_triggered <= 0;
+        end
+    end
+
+    reg negative_triggered;
+    assign o_negative_triggered = negative_triggered;
+
+    always @(posedge i_sys_clock) begin
+        if (sampled_negative_untriggered == 0) begin
+            negative_triggered <= 1;
+        end
+        if (sampled_negative_untriggered == 5'b1111) begin
+            negative_triggered <= 0;
+        end
+    end
+
+
+    reg is_triggered_during_motion;
+    assign o_is_triggered_during_motion = is_triggered_during_motion;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset) begin
+            is_triggered_during_motion <= 0;
         end
         if (is_enabled && is_under_motion) begin
-            if (trigger == 0) begin
-                o_is_triggered <= 1;
+            if (positive_triggered || negative_triggered) begin
+                is_triggered_during_motion <= 1;
             end
         end
     end
+
 endmodule

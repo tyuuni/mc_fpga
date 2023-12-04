@@ -109,7 +109,6 @@ module Top_V1_1 (
 
     wire set_triggers;
     wire [`AXIS_NUMBER - 1:0] enable_triggers;
-    wire [`AXIS_NUMBER - 1:0] enable_trigger_positive_directions;
 
     wire [`AXIS_NUMBER - 1:0] working_axis_mask;
     wire [`AXIS_NUMBER - 1:0] motion_axis_mask;
@@ -140,9 +139,8 @@ module Top_V1_1 (
         .o_polarity_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .o_polarity_config_pulse_width(polarity_config_pulse_width),
 
-        .o_trigger_config_ready(set_triggers),
+        .o_trigger_config_ready (set_triggers),
         .o_trigger_config_enable(enable_triggers),
-        .o_trigger_config_enable_positive_directions(enable_trigger_positive_directions),
 
         .o_should_reset_direction(should_reset_direction),
         .o_direction_reset_mask  (direction_reset_mask),
@@ -159,7 +157,9 @@ module Top_V1_1 (
 
     wire start_motion;
     wire is_under_motion;
-    wire [`AXIS_NUMBER - 1:0] axis_limit_triggered;
+    wire [`AXIS_NUMBER - 1:0] axis_limit_triggered_duraing_motion;
+    wire [`AXIS_NUMBER - 1:0] axis_positive_limit_triggered;
+    wire [`AXIS_NUMBER - 1:0] axis_negative_limit_triggered;
 
     Debounced_Limit_Trigger_V1_1 axis0_limit_trigger (
         .i_sys_clock(sys_clock),
@@ -169,11 +169,12 @@ module Top_V1_1 (
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set(set_triggers),
         .i_enable(enable_triggers[`AXIS_ONE]),
-        .i_enable_positive_direction(enable_trigger_positive_directions[`AXIS_ONE]),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_ONE]),
         .i_positive_limit_switch_signal(i_axis0_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis0_negative_limit_switch_signal),
-        .o_is_triggered(axis_limit_triggered[`AXIS_ONE])
+        .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_ONE]),
+        .o_positive_triggered(axis_positive_limit_triggered[`AXIS_ONE]),
+        .o_negative_triggered(axis_negative_limit_triggered[`AXIS_ONE])
     );
 
     Debounced_Limit_Trigger_V1_1 axis1_limit_trigger (
@@ -184,11 +185,12 @@ module Top_V1_1 (
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set(set_triggers),
         .i_enable(enable_triggers[`AXIS_TWO]),
-        .i_enable_positive_direction(enable_trigger_positive_directions[`AXIS_TWO]),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_TWO]),
         .i_positive_limit_switch_signal(i_axis1_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
-        .o_is_triggered(axis_limit_triggered[`AXIS_TWO])
+        .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_TWO]),
+        .o_positive_triggered(axis_positive_limit_triggered[`AXIS_TWO]),
+        .o_negative_triggered(axis_negative_limit_triggered[`AXIS_TWO])
     );
 
     Debounced_Limit_Trigger_V1_1 axis2_limit_trigger (
@@ -199,11 +201,12 @@ module Top_V1_1 (
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set(set_triggers),
         .i_enable(enable_triggers[`AXIS_THREE]),
-        .i_enable_positive_direction(enable_trigger_positive_directions[`AXIS_THREE]),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_THREE]),
         .i_positive_limit_switch_signal(i_axis2_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis2_negative_limit_switch_signal),
-        .o_is_triggered(axis_limit_triggered[`AXIS_THREE])
+        .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_THREE]),
+        .o_positive_triggered(axis_positive_limit_triggered[`AXIS_THREE]),
+        .o_negative_triggered(axis_negative_limit_triggered[`AXIS_THREE])
     );
 
     Debounced_Limit_Trigger_V1_1 axis3_limit_trigger (
@@ -214,11 +217,12 @@ module Top_V1_1 (
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set(set_triggers),
         .i_enable(enable_triggers[`AXIS_FOUR]),
-        .i_enable_positive_direction(enable_trigger_positive_directions[`AXIS_FOUR]),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FOUR]),
         .i_positive_limit_switch_signal(i_axis3_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis3_negative_limit_switch_signal),
-        .o_is_triggered(axis_limit_triggered[`AXIS_FOUR])
+        .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_FOUR]),
+        .o_positive_triggered(axis_positive_limit_triggered[`AXIS_FOUR]),
+        .o_negative_triggered(axis_negative_limit_triggered[`AXIS_FOUR])
     );
 
     Debounced_Limit_Trigger_V1_1 axis4_limit_trigger (
@@ -229,11 +233,12 @@ module Top_V1_1 (
         .i_config_negative_limit_switch_enabling_polarity(polarity_config_negative_limit_switch_enabling_polarity),
         .i_set(set_triggers),
         .i_enable(enable_triggers[`AXIS_FIVE]),
-        .i_enable_positive_direction(enable_trigger_positive_directions[`AXIS_FIVE]),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FIVE]),
         .i_positive_limit_switch_signal(i_axis4_positive_limit_switch_signal),
         .i_negative_limit_switch_signal(i_axis4_negative_limit_switch_signal),
-        .o_is_triggered(axis_limit_triggered[`AXIS_FIVE])
+        .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_FIVE]),
+        .o_positive_triggered(axis_positive_limit_triggered[`AXIS_FIVE]),
+        .o_negative_triggered(axis_negative_limit_triggered[`AXIS_FIVE])
     );
 
     wire is_indicator;
@@ -456,7 +461,7 @@ module Top_V1_1 (
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_ONE]),
         .i_force_stop(force_stop[`AXIS_ONE]),
-        .i_limit_triggered(axis_limit_triggered[`AXIS_ONE]),
+        .i_limit_triggered(axis_limit_triggered_duraing_motion[`AXIS_ONE]),
         .i_switch_to_next(switch_to_next[`AXIS_ONE]),
         .i_has_next_motion(next_motion_valid[`AXIS_ONE]),
         .i_next_motion_bits(axis0_next_motion),
@@ -477,7 +482,7 @@ module Top_V1_1 (
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_TWO]),
         .i_force_stop(force_stop[`AXIS_TWO]),
-        .i_limit_triggered(axis_limit_triggered[`AXIS_TWO]),
+        .i_limit_triggered(axis_limit_triggered_duraing_motion[`AXIS_TWO]),
         .i_switch_to_next(switch_to_next[`AXIS_TWO]),
         .i_has_next_motion(next_motion_valid[`AXIS_TWO]),
         .i_next_motion_bits(axis1_next_motion),
@@ -498,7 +503,7 @@ module Top_V1_1 (
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_THREE]),
         .i_force_stop(force_stop[`AXIS_THREE]),
-        .i_limit_triggered(axis_limit_triggered[`AXIS_THREE]),
+        .i_limit_triggered(axis_limit_triggered_duraing_motion[`AXIS_THREE]),
         .i_switch_to_next(switch_to_next[`AXIS_THREE]),
         .i_has_next_motion(next_motion_valid[`AXIS_THREE]),
         .i_next_motion_bits(axis2_next_motion),
@@ -519,7 +524,7 @@ module Top_V1_1 (
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FOUR]),
         .i_force_stop(force_stop[`AXIS_FOUR]),
-        .i_limit_triggered(axis_limit_triggered[`AXIS_FOUR]),
+        .i_limit_triggered(axis_limit_triggered_duraing_motion[`AXIS_FOUR]),
         .i_switch_to_next(switch_to_next[`AXIS_FOUR]),
         .i_has_next_motion(next_motion_valid[`AXIS_FOUR]),
         .i_next_motion_bits(axis3_next_motion),
@@ -540,7 +545,7 @@ module Top_V1_1 (
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FIVE]),
         .i_force_stop(force_stop[`AXIS_FIVE]),
-        .i_limit_triggered(axis_limit_triggered[`AXIS_FIVE]),
+        .i_limit_triggered(axis_limit_triggered_duraing_motion[`AXIS_FIVE]),
         .i_switch_to_next(switch_to_next[`AXIS_FIVE]),
         .i_has_next_motion(next_motion_valid[`AXIS_FIVE]),
         .i_next_motion_bits(axis4_next_motion),
@@ -719,9 +724,9 @@ module Top_V1_1 (
                     reply_data_bits <= {
                         {
                             axis_halted[`AXIS_ONE],
-                            axis_limit_triggered[`AXIS_ONE],
-                            next_motion_valid[`AXIS_ONE],
-                            axis_next_buffer_empty[`AXIS_ONE],
+                            axis_limit_triggered_duraing_motion[`AXIS_ONE],
+                            axis_positive_limit_triggered[`AXIS_ONE],
+                            axis_negative_limit_triggered[`AXIS_ONE],
                             1'd0,
                             3'b0
                         },
@@ -734,9 +739,9 @@ module Top_V1_1 (
                     reply_data_bits <= {
                         {
                             axis_halted[`AXIS_TWO],
-                            axis_limit_triggered[`AXIS_TWO],
-                            next_motion_valid[`AXIS_TWO],
-                            axis_next_buffer_empty[`AXIS_TWO],
+                            axis_limit_triggered_duraing_motion[`AXIS_TWO],
+                            axis_positive_limit_triggered[`AXIS_TWO],
+                            axis_negative_limit_triggered[`AXIS_TWO],
                             1'd0,
                             3'b0
                         },
@@ -749,9 +754,9 @@ module Top_V1_1 (
                     reply_data_bits <= {
                         {
                             axis_halted[`AXIS_THREE],
-                            axis_limit_triggered[`AXIS_THREE],
-                            next_motion_valid[`AXIS_THREE],
-                            axis_next_buffer_empty[`AXIS_THREE],
+                            axis_limit_triggered_duraing_motion[`AXIS_THREE],
+                            axis_positive_limit_triggered[`AXIS_THREE],
+                            axis_negative_limit_triggered[`AXIS_THREE],
                             1'd0,
                             3'b0
                         },
@@ -764,9 +769,9 @@ module Top_V1_1 (
                     reply_data_bits <= {
                         {
                             axis_halted[`AXIS_FOUR],
-                            axis_limit_triggered[`AXIS_FOUR],
-                            next_motion_valid[`AXIS_FOUR],
-                            axis_next_buffer_empty[`AXIS_FOUR],
+                            axis_limit_triggered_duraing_motion[`AXIS_FOUR],
+                            axis_positive_limit_triggered[`AXIS_FOUR],
+                            axis_negative_limit_triggered[`AXIS_FOUR],
                             1'd0,
                             3'b0
                         },
@@ -779,9 +784,9 @@ module Top_V1_1 (
                     reply_data_bits <= {
                         {
                             axis_halted[`AXIS_FIVE],
-                            axis_limit_triggered[`AXIS_FIVE],
-                            next_motion_valid[`AXIS_FIVE],
-                            axis_next_buffer_empty[`AXIS_FIVE],
+                            axis_limit_triggered_duraing_motion[`AXIS_FIVE],
+                            axis_positive_limit_triggered[`AXIS_FIVE],
+                            axis_negative_limit_triggered[`AXIS_FIVE],
                             1'd0,
                             3'b0
                         },

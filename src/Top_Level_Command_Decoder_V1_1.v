@@ -23,7 +23,6 @@ module Top_Level_Command_Decoder_V1_1 (
 
     output o_trigger_config_ready,
     output [`AXIS_NUMBER - 1:0] o_trigger_config_enable,
-    output [`AXIS_NUMBER - 1:0] o_trigger_config_enable_positive_directions,
 
     output o_should_reset_direction,
     output [`AXIS_NUMBER - 1:0] o_direction_reset_mask,
@@ -151,7 +150,7 @@ module Top_Level_Command_Decoder_V1_1 (
     end
 
     reg motion_state_query;
-    assign o_motion_state_query = motion_state_query;
+    assign o_motion_state_query   = motion_state_query;
     assign o_motion_query_axis_no = instruction_bits[50:48];
 
     always @(posedge i_sys_clock) begin
@@ -180,9 +179,8 @@ module Top_Level_Command_Decoder_V1_1 (
     end
 
     reg trigger_config_ready;
-    assign o_trigger_config_ready = trigger_config_ready;
-    assign o_trigger_config_enable = instruction_bits[40 + `AXIS_NUMBER - 1:40];
-    assign o_trigger_config_enable_positive_directions = instruction_bits[32 + `AXIS_NUMBER - 1:32];
+    assign o_trigger_config_ready  = trigger_config_ready;
+    assign o_trigger_config_enable = instruction_bits[40+`AXIS_NUMBER-1:40];
 
     always @(posedge i_sys_clock) begin
         if (trigger_config_ready) begin
@@ -198,7 +196,7 @@ module Top_Level_Command_Decoder_V1_1 (
 
     reg reset_direction;
     assign o_should_reset_direction = reset_direction;
-    assign o_direction_reset_mask = instruction_bits[40 + `AXIS_NUMBER - 1:40];
+    assign o_direction_reset_mask   = instruction_bits[40+`AXIS_NUMBER-1:40];
 
     always @(posedge i_sys_clock) begin
         if (reset_direction) begin
