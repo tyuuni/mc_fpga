@@ -175,10 +175,6 @@ module Speed_Controller_V1_1 (
     wire should_calculate_next_t = !next_t_prepared && !stopping_phase && motion_valid;
 
     always @(posedge i_sys_clock) begin
-        if (i_start || i_reset) begin
-            mode <= MODE_IDLE;
-            motion_valid <= 0;
-        end
         if (i_reset || read_next_motion_bits) begin
             read_next_motion_bits <= 0;
         end
@@ -189,38 +185,75 @@ module Speed_Controller_V1_1 (
             if (should_calculate_next_t) begin
                 if (command_shifted) begin
                     if (command_count == 0) begin
-                        mode <= MODE_IDLE;
-                        motion_valid <= 0;
                         read_next_motion_bits <= has_next_motion;
-                    end else begin
-                        command_count <= command_count_minus_one;
+                    end
+                end
+            end
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (i_start || i_reset) begin
+            motion_valid <= 0;
+        end
+        if (stage == STAGE_IDLE && mode != MODE_IDLE) begin
+            if (should_calculate_next_t) begin
+                if (command_shifted) begin
+                    if (command_count == 0) begin
+                        motion_valid <= 0;
                     end
                 end
             end
         end
         if (next_motion_bits_ready) begin
             motion_valid <= 1;
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (next_motion_bits_ready) begin
             if (motion[35]) begin
-                mode <= MODE_PARSING_DDT;
                 sign_normal_mode <= 1;
+            end else begin
+                sign_normal_mode <= 0;
+            end
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (next_motion_bits_ready) begin
+            if (motion[35]) begin
+            end else begin
                 case (motion[34:33])
-                    2'b00: begin
-                        bit_mode <= 5'b00010;
-                        command_count <= 16 - 1;
-                    end
                     2'b01: begin
-                        bit_mode <= 5'b00100;
-                        command_count <= 11 - 1;
+                        if (motion[32]) begin
+                            sign_nonnegative_mode <= motion[31];
+                        end
                     end
-                    2'b10: begin
-                        bit_mode <= 5'b01000;
-                        command_count <= 8 - 1;
-                    end
-                    2'b11: begin
-                        bit_mode <= 5'b10000;
-                        command_count <= 6 - 1;
+                    default: begin
+                        sign_nonnegative_mode <= !motion[33];
                     end
                 endcase
+            end
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (i_start || i_reset) begin
+            mode <= MODE_IDLE;
+        end
+        if (stage == STAGE_IDLE && mode != MODE_IDLE) begin
+            if (should_calculate_next_t) begin
+                if (command_shifted) begin
+                    if (command_count == 0) begin
+                        mode <= MODE_IDLE;
+                    end
+                end
+            end
+        end
+        if (next_motion_bits_ready) begin
+            if (motion[35]) begin
+                mode <= MODE_PARSING_DDT;
             end else begin
                 case (motion[34:33])
                     2'b00: begin
@@ -229,30 +262,103 @@ module Speed_Controller_V1_1 (
                         end else begin
                             mode <= MODE_PARSING_T;
                         end
-                        bit_mode <= 5'b00000;
-                        command_count <= 1 - 1;
                     end
                     2'b01: begin
                         mode <= MODE_PARSING_DT;
+                    end
+                    default: begin
+                        mode <= MODE_PARSING_DDT;
+                    end
+                endcase
+            end
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_IDLE && mode != MODE_IDLE) begin
+            if (should_calculate_next_t) begin
+                if (command_shifted) begin
+                    if (command_count == 0) begin
+                    end else begin
+                        command_count <= command_count_minus_one;
+                    end
+                end
+            end
+        end
+        if (next_motion_bits_ready) begin
+            if (motion[35]) begin
+                case (motion[34:33])
+                    2'b00: begin
+                        command_count <= 16 - 1;
+                    end
+                    2'b01: begin
+                        command_count <= 11 - 1;
+                    end
+                    2'b10: begin
+                        command_count <= 8 - 1;
+                    end
+                    2'b11: begin
+                        command_count <= 6 - 1;
+                    end
+                endcase
+            end else begin
+                case (motion[34:33])
+                    2'b00: begin
+                        command_count <= 1 - 1;
+                    end
+                    2'b01: begin
                         if (motion[32]) begin
-                            bit_mode <= 5'b00001;
-                            sign_nonnegative_mode <= motion[31];
                             command_count <= 31 - 1;
                         end else begin
-                            bit_mode <= 5'b00000;
                             command_count <= 2 - 1;
                         end
                     end
                     default: begin
-                        mode <= MODE_PARSING_DDT;
-                        sign_normal_mode <= 0;
-                        sign_nonnegative_mode <= !motion[33];
                         if (motion[32]) begin
-                            bit_mode <= 5'b00010;
                             command_count <= 16 - 1;
                         end else begin
-                            bit_mode <= 5'b00001;
                             command_count <= 32 - 1;
+                        end
+                    end
+                endcase
+            end
+        end
+    end
+
+    always @(posedge i_sys_clock) begin
+        if (next_motion_bits_ready) begin
+            if (motion[35]) begin
+                case (motion[34:33])
+                    2'b00: begin
+                        bit_mode <= 5'b00010;
+                    end
+                    2'b01: begin
+                        bit_mode <= 5'b00100;
+                    end
+                    2'b10: begin
+                        bit_mode <= 5'b01000;
+                    end
+                    2'b11: begin
+                        bit_mode <= 5'b10000;
+                    end
+                endcase
+            end else begin
+                case (motion[34:33])
+                    2'b00: begin
+                        bit_mode <= 5'b00000;
+                    end
+                    2'b01: begin
+                        if (motion[32]) begin
+                            bit_mode <= 5'b00001;
+                        end else begin
+                            bit_mode <= 5'b00000;
+                        end
+                    end
+                    default: begin
+                        if (motion[32]) begin
+                            bit_mode <= 5'b00010;
+                        end else begin
+                            bit_mode <= 5'b00001;
                         end
                     end
                 endcase
