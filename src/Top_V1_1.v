@@ -462,7 +462,6 @@ module Top_V1_1 (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
         .i_start(start_work & working_axis_mask[`AXIS_ONE]),
-        .i_start_keep_speed(start_work_keep_speed),
 
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_ONE]),
@@ -483,7 +482,6 @@ module Top_V1_1 (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
         .i_start(start_work & working_axis_mask[`AXIS_TWO]),
-        .i_start_keep_speed(start_work_keep_speed),
 
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_TWO]),
@@ -504,7 +502,6 @@ module Top_V1_1 (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
         .i_start(start_work & working_axis_mask[`AXIS_THREE]),
-        .i_start_keep_speed(start_work_keep_speed),
 
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_THREE]),
@@ -525,7 +522,6 @@ module Top_V1_1 (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
         .i_start(start_work & working_axis_mask[`AXIS_FOUR]),
-        .i_start_keep_speed(start_work_keep_speed),
 
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FOUR]),
@@ -546,7 +542,6 @@ module Top_V1_1 (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
         .i_start(start_work & working_axis_mask[`AXIS_FIVE]),
-        .i_start_keep_speed(start_work_keep_speed),
 
         .i_initial_switch(preprare_first_pulse),
         .i_start_motion(start_motion & motion_axis_mask[`AXIS_FIVE]),
