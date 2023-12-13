@@ -25,8 +25,7 @@ module Speed_Controller_V1_1 (
     output o_next_reverse_direction
 );
 
-    reg read_next_command;
-    wire has_next_command;
+    reg prepare_next_command;
     wire next_command_prepared;
     wire is_type_t;
     wire is_type_dt;
@@ -48,9 +47,8 @@ module Speed_Controller_V1_1 (
         .i_next_motion_bits(i_next_motion_bits),
         .o_read_next_motion_bits(o_read_next_motion_bits),
 
-        .i_read_next(read_next_command),
+        .i_prepare_next(prepare_next_command),
 
-        .o_has_next(has_next_command),
         .o_ready(next_command_prepared),
         .o_type_t(is_type_t),
         .o_type_dt(is_type_dt),
@@ -62,17 +60,6 @@ module Speed_Controller_V1_1 (
         .o_next_reverse_direction(parsed_next_reverse_direction),
         .o_terminate(is_termination)
     );
-
-    reg is_under_work;
-
-    always @(posedge i_sys_clock) begin
-        if (i_reset) begin
-            is_under_work <= 0;
-        end
-        if (i_start) begin
-            is_under_work <= 1;
-        end
-    end
 
     reg is_under_motion;
 
@@ -88,22 +75,23 @@ module Speed_Controller_V1_1 (
 
     localparam STAGE_IDLE = 0;
     localparam STAGE_WAITING_MOTION_COMMAND = 1;
-    localparam STAGE_GETTING_EMIT_TIME = 2;
-    localparam STAGE_GETTING_T = 3;
-    localparam STAGE_GETTING_DT = 4;
-    localparam STAGE_GETTING_DDT = 5;
+    localparam STAGE_GETTING_DDT = 2;
+    localparam STAGE_GETTING_DT = 3;
+    localparam STAGE_GETTING_T = 4;
+    localparam STAGE_GETTING_EMIT_TIME = 5;
     localparam STAGE_WAITING_FOR_NEXT = 6;
     localparam STAGE_ABNORMALY_TERMINATERD = 7;
     localparam STAGE_NATRAULLY_TERMINATED = 8;
+    localparam STAGE_WAITING_FOR_TERMINATION = 9;
     reg [3:0] stage;
 
     always @(posedge i_sys_clock) begin
-        if (read_next_command) begin
-            read_next_command <= 0;
+        if (prepare_next_command) begin
+            prepare_next_command <= 0;
         end
         if (stage == STAGE_WAITING_MOTION_COMMAND) begin
             if (next_command_prepared) begin
-                read_next_command <= has_next_command;
+                prepare_next_command <= 1;
             end
         end
     end
@@ -111,7 +99,7 @@ module Speed_Controller_V1_1 (
     reg [4:0] read_command_timeout;
 
     always @(posedge i_sys_clock) begin
-        if (stage == STAGE_WAITING_MOTION_COMMAND) begin
+        if (stage == STAGE_WAITING_MOTION_COMMAND && !next_command_prepared) begin
             read_command_timeout <= read_command_timeout + 1;
         end else begin
             read_command_timeout <= 0;
@@ -134,6 +122,13 @@ module Speed_Controller_V1_1 (
                 abnormal_stopping_phase <= 1;
             end
         end
+        if (stage == STAGE_WAITING_FOR_NEXT && !abnormal_stopping_phase) begin
+            if (i_switch_to_next || i_initial_switch) begin
+                if (!next_command_prepared) begin
+                    abnormal_stopping_phase <= 1;
+                end
+            end
+        end
     end
 
     always @(posedge i_sys_clock) begin
@@ -141,97 +136,69 @@ module Speed_Controller_V1_1 (
             stage <= STAGE_IDLE;
         end
         if (i_start) begin
-            if (has_next_command) begin
-                stage <= STAGE_WAITING_MOTION_COMMAND;
-            end else begin
-                stage <= STAGE_ABNORMALY_TERMINATERD;
-            end
+            stage <= STAGE_WAITING_MOTION_COMMAND;
         end
-        if (is_under_work) begin
-            case (stage)
-                STAGE_WAITING_MOTION_COMMAND: begin
-                    if (next_command_prepared) begin
-                        if (is_termination) begin
-                            stage <= STAGE_NATRAULLY_TERMINATED;
-                        end
-                        if (is_type_t) begin
-                            stage <= STAGE_GETTING_EMIT_TIME;
-                        end else if (is_type_dt) begin
-                            stage <= STAGE_GETTING_T;
-                        end else if (is_type_ddt) begin
-                            stage <= STAGE_GETTING_T;
-                        end
-                    end else if (abnormal_stopping_phase) begin
+        case (stage)
+            STAGE_WAITING_MOTION_COMMAND: begin
+                if (next_command_prepared) begin
+                    if (is_termination) begin
+                        stage <= STAGE_WAITING_FOR_TERMINATION;
+                    end else if (is_type_t) begin
+                        stage <= STAGE_GETTING_EMIT_TIME;
+                    end else if (is_type_dt) begin
+                        stage <= STAGE_GETTING_DT;
+                    end else if (is_type_ddt) begin
                         stage <= STAGE_GETTING_DDT;
                     end
+                end else if (abnormal_stopping_phase) begin
+                    stage <= STAGE_GETTING_DDT;
                 end
-                STAGE_GETTING_DDT: begin
-                    stage <= STAGE_GETTING_DT;
+            end
+            STAGE_GETTING_DDT: begin
+                stage <= STAGE_GETTING_DT;
+            end
+            STAGE_GETTING_DT: begin
+                stage <= STAGE_GETTING_T;
+            end
+            STAGE_GETTING_T: begin
+                stage <= STAGE_GETTING_EMIT_TIME;
+            end
+            STAGE_GETTING_EMIT_TIME: begin
+                stage <= STAGE_WAITING_FOR_NEXT;
+            end
+            STAGE_WAITING_FOR_NEXT: begin
+                if (i_initial_switch) begin
+                    stage <= STAGE_WAITING_MOTION_COMMAND;
                 end
-                STAGE_GETTING_DT: begin
-                    stage <= STAGE_GETTING_T;
-                end
-                STAGE_GETTING_T: begin
-                    stage <= STAGE_GETTING_EMIT_TIME;
-                end
-                STAGE_GETTING_EMIT_TIME: begin
-                    stage <= STAGE_WAITING_FOR_NEXT;
-                end
-                STAGE_WAITING_FOR_NEXT: begin
-                    if (i_switch_to_next) begin
-                        if (abnormal_stopping_phase) begin
-                            stage <= STAGE_GETTING_DDT;
-                        end else begin
-                            if (has_next_command) begin
-                                stage <= STAGE_GETTING_DDT;
-                            end
-                        end
+                if (i_switch_to_next) begin
+                    if (abnormal_stopping_phase) begin
+                        stage <= STAGE_GETTING_DDT;
+                    end else begin
+                        stage <= STAGE_WAITING_MOTION_COMMAND;
                     end
                 end
-            endcase
-        end
+            end
+            STAGE_WAITING_FOR_TERMINATION: begin
+                if (i_switch_to_next) begin
+                    stage <= STAGE_NATRAULLY_TERMINATED;
+                end
+            end
+        endcase
     end
 
     reg [19:0] emit_time;
     reg [19:0] t;
-    reg [19:0] dt;
-    reg [19:0] ddt;
 
     assign o_next_t = emit_time;
 
     wire [19:0] next_emit_time;
-    wire [19:0] next_t;
-    wire [19:0] next_dt;
-    wire [19:0] next_ddt;
+
 
     Adder adder_emit_time (
         .DataA (emit_time),
         .DataB (t),
         .Result(next_emit_time)
     );
-
-    Adder adder_t (
-        .DataA (t),
-        .DataB (dt),
-        .Result(next_t)
-    );
-
-    Adder adder_dt (
-        .DataA (dt),
-        .DataB (ddt),
-        .Result(next_dt)
-    );
-
-    Adder adder_ddt (
-        .DataA (ddt),
-        .DataB (64'd1),
-        .Result(next_ddt)
-    );
-
-    reg next_should_emit_pulse;
-    reg next_reverse_direction;
-    assign o_next_emit_pulse = next_should_emit_pulse;
-    assign o_next_reverse_direction = next_reverse_direction;
 
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
@@ -242,12 +209,21 @@ module Speed_Controller_V1_1 (
         end
     end
 
+    reg  [19:0] dt;
+    wire [19:0] next_t;
+
+    Adder adder_t (
+        .DataA (t),
+        .DataB (dt),
+        .Result(next_t)
+    );
+
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
             t <= 0;
         end
         if (stage == STAGE_WAITING_MOTION_COMMAND) begin
-            if (is_type_t) begin
+            if (next_command_prepared && is_type_t) begin
                 t <= parsed_t;
             end
         end
@@ -256,29 +232,44 @@ module Speed_Controller_V1_1 (
         end
     end
 
+    reg  [19:0] ddt;
+    wire [19:0] next_dt;
+
+    Adder adder_dt (
+        .DataA (dt),
+        .DataB (ddt),
+        .Result(next_dt)
+    );
+
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
             dt <= 0;
         end
         if (stage == STAGE_WAITING_MOTION_COMMAND) begin
-            if (is_type_dt) begin
+            if (next_command_prepared && is_type_dt) begin
                 dt <= parsed_dt;
             end
         end
-        if (stage == STAGE_GETTING_T) begin
+        if (stage == STAGE_GETTING_DT) begin
             dt <= next_dt;
         end
     end
+
+    wire [19:0] next_ddt;
+
+    Adder adder_ddt (
+        .DataA (ddt),
+        .DataB (64'd1),
+        .Result(next_ddt)
+    );
 
     always @(posedge i_sys_clock) begin
         if (i_start || i_reset) begin
             ddt <= 0;
         end
         if (stage == STAGE_WAITING_MOTION_COMMAND) begin
-            if (next_command_prepared) begin
-                if (is_type_ddt) begin
-                    ddt <= parsed_ddt;
-                end
+            if (next_command_prepared && is_type_ddt) begin
+                ddt <= parsed_ddt;
             end
         end
         if (stage == STAGE_GETTING_DDT) begin
@@ -286,23 +277,30 @@ module Speed_Controller_V1_1 (
         end
     end
 
+
+    reg next_emit_pulse;
+    assign o_next_emit_pulse = next_emit_pulse;
+
     always @(posedge i_sys_clock) begin
         if (!abnormal_stopping_phase) begin
             if (stage == STAGE_WAITING_MOTION_COMMAND) begin
                 if (next_command_prepared) begin
-                    next_should_emit_pulse <= parsed_next_emit_pulse;
+                    next_emit_pulse <= parsed_next_emit_pulse;
                 end
             end
         end else begin
             if (i_switch_to_next) begin
                 if (t[19:18] != 0) begin
-                    next_should_emit_pulse <= 0;
+                    next_emit_pulse <= 0;
                 end else begin
-                    next_should_emit_pulse <= 1;
+                    next_emit_pulse <= 1;
                 end
             end
         end
     end
+
+    reg next_reverse_direction;
+    assign o_next_reverse_direction = next_reverse_direction;
 
     always @(posedge i_sys_clock) begin
         if (!abnormal_stopping_phase) begin
@@ -324,11 +322,7 @@ module Speed_Controller_V1_1 (
             halted <= 1;
         end
         if (i_start) begin
-            if (has_next_command) begin
-                halted <= 0;
-            end else begin
-                halted <= 1;
-            end
+            halted <= 0;
         end
         if (stage == STAGE_NATRAULLY_TERMINATED || stage == STAGE_ABNORMALY_TERMINATERD) begin
             halted <= 1;
@@ -345,13 +339,8 @@ module Speed_Controller_V1_1 (
     assign o_cause_of_stop = cause_of_stopping;
 
     always @(posedge i_sys_clock) begin
-        if (i_reset) begin
+        if (i_reset || i_start) begin
             cause_of_stopping <= CAUSE_UNDEFINED;
-        end
-        if (i_start) begin
-            if (!has_next_command) begin
-                cause_of_stopping <= CAUSE_MOTION_COMMAND_EXHAUSTED;
-            end
         end
         if (stage == STAGE_NATRAULLY_TERMINATED) begin
             cause_of_stopping <= CAUSE_NATURAL_STOP;
@@ -384,9 +373,8 @@ module Motion_Command_Reader (
     input [35:0] i_next_motion_bits,
     output o_read_next_motion_bits,
 
-    input i_read_next,
+    input i_prepare_next,
 
-    output o_has_next,
     output o_ready,
     output o_type_t,
     output o_type_dt,
@@ -398,44 +386,45 @@ module Motion_Command_Reader (
     output o_next_reverse_direction,
     output o_terminate
 );
-    reg is_under_work;
-
-    always @(posedge i_sys_clock) begin
-        if (i_reset) begin
-            is_under_work <= 0;
-        end
-        if (i_start) begin
-            is_under_work <= 1;
-        end
-    end
 
     localparam STAGE_IDLE = 0;
-    localparam STAGE_READ_BITS_0 = 1;
-    localparam STAGE_READ_BITS_1 = 2;
-    localparam STAGE_READ_BITS_2 = 3;
-    localparam STAGE_READ_BITS_3 = 4;
-    localparam STAGE_READ_BITS_4 = 5;
-    localparam STAGE_PARSING_TYPE_AND_MODE = 6;
-    localparam STAGE_GETTING_T_DT_DDT = 7;
-    localparam STAGE_WAITING_FOR_READ = 8;
-    localparam STAGE_SHIFTING_CURRENT = 9;
-    localparam STAGE_EXHAUSTED = 10;
+    localparam STAGE_READ_ENABLED = 1;
+    localparam STAGE_WAITING_FOR_MOTION_BITS = 2;
+    localparam STAGE_READ_MOTION_BITS = 3;
+    localparam STAGE_PARSING_TYPE_AND_MODE = 4;
+    localparam STAGE_GETTING_T_DT_DDT = 5;
+    localparam STAGE_WAITING_FOR_READ = 6;
+    localparam STAGE_SHIFTING_CURRENT = 7;
+    localparam STAGE_EXHAUSTED = 8;
+    localparam STAGE_ENDED = 9;
 
     reg [3:0] stage;
+
+    reg [4:0] command_count;
+    wire motion_valid = command_count != 0;
 
     reg read_next_motion_bits;
     assign o_read_next_motion_bits = read_next_motion_bits;
 
+    // 与stage同步，可提前一个时钟拿到结果
     always @(posedge i_sys_clock) begin
         if (read_next_motion_bits) begin
             read_next_motion_bits <= 0;
         end
-        if (stage == STAGE_READ_BITS_0) begin
+        if (i_start) begin
             read_next_motion_bits <= i_has_next_motion;
+        end
+        if (stage == STAGE_WAITING_FOR_READ) begin
+            if (i_prepare_next) begin
+                if (!motion_valid && !is_termination) begin
+                    read_next_motion_bits <= i_has_next_motion;
+                end
+            end
+
         end
     end
 
-    reg motion_valid;
+    reg [4:0] command_shifts;
     reg command_shifted;
 
     always @(posedge i_sys_clock) begin
@@ -449,13 +438,7 @@ module Motion_Command_Reader (
         end
     end
 
-
-    reg has_next;
-    assign o_has_next = has_next;
-
-    always @(posedge i_sys_clock) begin
-        has_next <= motion_valid || i_has_next_motion;
-    end
+    reg is_termination;
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
@@ -463,206 +446,59 @@ module Motion_Command_Reader (
         end
         if (i_start) begin
             if (i_has_next_motion) begin
-                stage <= STAGE_READ_BITS_0;
+                stage <= STAGE_READ_ENABLED;
             end else begin
                 stage <= STAGE_EXHAUSTED;
             end
         end
-        if (is_under_work) begin
-            case (stage)
-                STAGE_READ_BITS_0: begin
-                    stage <= STAGE_READ_BITS_1;
-                end
-                STAGE_READ_BITS_1: begin
-                    stage <= STAGE_READ_BITS_2;
-                end
-                STAGE_READ_BITS_2: begin
-                    stage <= STAGE_READ_BITS_3;
-                end
-                STAGE_READ_BITS_3: begin
-                    stage <= STAGE_READ_BITS_4;
-                end
-                STAGE_READ_BITS_4: begin
-                    stage <= STAGE_PARSING_TYPE_AND_MODE;
-                end
-                STAGE_PARSING_TYPE_AND_MODE: begin
-                    stage <= STAGE_WAITING_FOR_READ;
-                end
-                STAGE_GETTING_T_DT_DDT: begin
-                    stage <= STAGE_WAITING_FOR_READ;
-                end
-                STAGE_WAITING_FOR_READ: begin
-                    if (i_read_next) begin
-                        if (motion_valid) begin
-                            stage <= STAGE_SHIFTING_CURRENT;
+        case (stage)
+            STAGE_READ_ENABLED: begin
+                stage <= STAGE_WAITING_FOR_MOTION_BITS;
+            end
+            STAGE_WAITING_FOR_MOTION_BITS: begin
+                stage <= STAGE_READ_MOTION_BITS;
+            end
+            STAGE_READ_MOTION_BITS: begin
+                stage <= STAGE_PARSING_TYPE_AND_MODE;
+            end
+            STAGE_PARSING_TYPE_AND_MODE: begin
+                stage <= STAGE_GETTING_T_DT_DDT;
+            end
+            STAGE_GETTING_T_DT_DDT: begin
+                stage <= STAGE_WAITING_FOR_READ;
+            end
+            STAGE_WAITING_FOR_READ: begin
+                if (i_prepare_next) begin
+                    if (is_termination) begin
+                        stage <= STAGE_ENDED;
+                    end else if (motion_valid) begin
+                        stage <= STAGE_SHIFTING_CURRENT;
+                    end else begin
+                        if (i_has_next_motion) begin
+                            stage <= STAGE_READ_ENABLED;
                         end else begin
-                            if (i_has_next_motion) begin
-                                stage <= STAGE_READ_BITS_0;
-                            end else begin
-                                stage <= STAGE_EXHAUSTED;
-                            end
+                            stage <= STAGE_EXHAUSTED;
                         end
                     end
                 end
-                STAGE_SHIFTING_CURRENT: begin
-                    if (command_shifted) begin
-                        stage <= STAGE_GETTING_T_DT_DDT;
-                    end
+            end
+            STAGE_SHIFTING_CURRENT: begin
+                if (command_shifted) begin
+                    stage <= STAGE_GETTING_T_DT_DDT;
                 end
-            endcase
-        end
-    end
+            end
+        endcase
 
-    reg result_ready;
-    assign o_ready = result_ready;
-
-    always @(posedge i_sys_clock) begin
-        if (i_start || i_reset) begin
-            result_ready <= 0;
-        end
-        if (i_read_next) begin
-            result_ready <= 0;
-        end
-        if (stage == STAGE_GETTING_T_DT_DDT) begin
-            result_ready <= 1;
-        end
     end
 
     reg [35:0] motion;
 
     always @(posedge i_sys_clock) begin
-        if (stage == STAGE_READ_BITS_4) begin
+        if (stage == STAGE_READ_MOTION_BITS) begin
             motion <= i_next_motion_bits;
         end
-        if (stage <= STAGE_SHIFTING_CURRENT && !command_shifted) begin
+        if (stage == STAGE_SHIFTING_CURRENT && !command_shifted) begin
             motion[32:0] <= {motion[31:0], 1'b0};
-        end
-    end
-
-    localparam TYPE_T = 0;
-    localparam TYPE_DT = 1;
-    localparam TYPE_DDT = 2;
-    localparam TYPE_END_OF_MOTION = 3;
-
-    reg [2:0] command_type;
-
-    always @(posedge i_sys_clock) begin
-        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
-            if (motion[35]) begin
-                command_type <= TYPE_DDT;
-            end else begin
-                case (motion[34:33])
-                    2'b00: begin
-                        if (motion[32]) begin
-                            command_type <= TYPE_END_OF_MOTION;
-                        end else begin
-                            command_type <= TYPE_T;
-                        end
-                    end
-                    2'b01: begin
-                        command_type <= TYPE_DT;
-                    end
-                    default: begin
-                        command_type <= TYPE_DDT;
-                    end
-                endcase
-            end
-        end
-    end
-
-    reg is_type_t;
-    assign o_type_t = is_type_t;
-
-    always @(posedge i_sys_clock) begin
-        is_type_t <= command_type == TYPE_T;
-    end
-
-    reg is_type_dt;
-    assign o_type_dt = is_type_dt;
-
-    always @(posedge i_sys_clock) begin
-        is_type_dt <= command_type == TYPE_DT;
-    end
-
-    reg is_type_ddt;
-    assign o_type_ddt = is_type_ddt;
-
-    always @(posedge i_sys_clock) begin
-        is_type_ddt <= command_type == TYPE_DDT;
-    end
-
-    reg  [6:0] command_count;
-
-    wire [6:0] command_count_minus_one;
-    Adder count_decrement (
-        .DataA (command_count),
-        .DataB (64'hffffffffffffffff),
-        .Result(command_count_minus_one)
-    );
-
-    always @(posedge i_sys_clock) begin
-        if (stage == STAGE_SHIFTING_CURRENT) begin
-            if (command_shifted) begin
-                if (command_count == 0) begin
-                end else begin
-                    command_count <= command_count_minus_one;
-                end
-            end
-        end
-        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
-            if (motion[35]) begin
-                case (motion[34:33])
-                    2'b00: begin
-                        command_count <= 16 - 1;
-                    end
-                    2'b01: begin
-                        command_count <= 11 - 1;
-                    end
-                    2'b10: begin
-                        command_count <= 8 - 1;
-                    end
-                    2'b11: begin
-                        command_count <= 6 - 1;
-                    end
-                endcase
-            end else begin
-                case (motion[34:33])
-                    2'b00: begin
-                        command_count <= 1 - 1;
-                    end
-                    2'b01: begin
-                        if (motion[32]) begin
-                            command_count <= 31 - 1;
-                        end else begin
-                            command_count <= 2 - 1;
-                        end
-                    end
-                    default: begin
-                        if (motion[32]) begin
-                            command_count <= 16 - 1;
-                        end else begin
-                            command_count <= 32 - 1;
-                        end
-                    end
-                endcase
-            end
-        end
-    end
-
-    always @(posedge i_sys_clock) begin
-        if (stage == STAGE_GETTING_T_DT_DDT) begin
-            if (command_type == TYPE_T) begin
-                motion_valid <= 0;
-            end else begin
-                motion_valid <= 1;
-            end
-        end
-        if (stage == STAGE_SHIFTING_CURRENT) begin
-            if (command_shifted) begin
-                if (command_count == 0) begin
-                    motion_valid <= 0;
-                end
-            end
         end
     end
 
@@ -686,44 +522,104 @@ module Motion_Command_Reader (
                     end
                 endcase
             end else begin
-                case (motion[34:33])
-                    2'b00: begin
+                if (motion[34]) begin
+                    if (motion[33]) begin
+                        bit_mode <= 5'b00010;
+                    end else begin
+                        bit_mode <= 5'b00001;
+                    end
+                end else begin
+                    if (motion[33:32] == TYPE_DT_1BIT_HEAD) begin
+                        bit_mode <= 5'b00001;
+                    end else begin
                         bit_mode <= 5'b00000;
                     end
-                    2'b01: begin
-                        if (motion[32]) begin
-                            bit_mode <= 5'b00001;
-                        end else begin
-                            bit_mode <= 5'b00000;
-                        end
-                    end
-                    default: begin
-                        if (motion[32]) begin
-                            bit_mode <= 5'b00010;
-                        end else begin
-                            bit_mode <= 5'b00001;
-                        end
-                    end
-                endcase
+                end
             end
         end
     end
 
 
-    reg [4:0] command_shifts;
+    localparam TYPE_T_HEAD = 0;
+    localparam TYPE_END_OF_MOTION_HEAD = 1;
+    localparam TYPE_DT_1BIT_HEAD = 2;
+    localparam TYPE_DT_13BITS_HEAD = 3;
+
+
+    assign o_terminate = is_termination;
 
     always @(posedge i_sys_clock) begin
-        if (stage == STAGE_SHIFTING_CURRENT) begin
-            command_shifts <= command_shifts - 1;
+        if (i_reset) begin
+            is_termination <= 0;
         end
-        if (stage == STAGE_GETTING_T_DT_DDT) begin
-            if (command_type == TYPE_DT) begin
+        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
+            if (motion[35:32] == TYPE_END_OF_MOTION_HEAD) begin
+                is_termination <= 1;
+            end else begin
+                is_termination <= 0;
+            end
+        end
+    end
+
+    reg is_type_t;
+    assign o_type_t = is_type_t;
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
+            if (motion[35:32] == TYPE_T_HEAD) begin
+                is_type_t <= 1;
+            end else begin
+                is_type_t <= 0;
+            end
+        end
+    end
+
+    reg is_type_dt;
+    assign o_type_dt = is_type_dt;
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
+            // equivalent to motion[35:32] == TYPE_DT_1BIT_HEAD || motion[35:32] == TYPE_DT_13BITS_HEAD
+            if (motion[35:33] == 1) begin
+                is_type_dt <= 1;
+            end else begin
+                is_type_dt <= 0;
+            end
+        end
+    end
+
+    reg is_type_ddt;
+    assign o_type_ddt = is_type_ddt;
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
+            if (motion[35:34] != 0) begin
+                is_type_ddt <= 1;
+            end else begin
+                is_type_ddt <= 0;
+            end
+        end
+    end
+
+    wire [4:0] command_shifts_minus_one;
+    Adder shifts_decrement (
+        .DataA (command_shifts),
+        .DataB (64'hffffffffffffffff),
+        .Result(command_shifts_minus_one)
+    );
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_SHIFTING_CURRENT && !command_shifted) begin
+            command_shifts <= command_shifts_minus_one;
+        end
+        if (stage == STAGE_WAITING_FOR_READ) begin
+            if (is_type_dt) begin
                 if (bit_mode[1]) begin
                     command_shifts <= 1;
                 end else begin
                     command_shifts <= 13;
                 end
-            end else begin  // 这里去掉多余的command_type == TYPE_DDT判断
+            end else begin  // 这里去掉多余的判断: is_type_ddt
                 if (bit_mode[1]) begin
                     command_shifts <= 1;
                 end
@@ -738,6 +634,70 @@ module Motion_Command_Reader (
                 end
                 if (bit_mode[5]) begin
                     command_shifts <= 5;
+                end
+            end
+        end
+    end
+
+    reg result_ready;
+    assign o_ready = result_ready;
+
+    always @(posedge i_sys_clock) begin
+        if (i_start || i_reset) begin
+            result_ready <= 0;
+        end
+        if (i_prepare_next) begin
+            result_ready <= is_termination;
+        end
+        if (stage == STAGE_GETTING_T_DT_DDT) begin
+            result_ready <= 1;
+        end
+    end
+
+    wire [4:0] command_count_minus_one;
+    Adder count_decrement (
+        .DataA (command_count),
+        .DataB (64'hffffffffffffffff),
+        .Result(command_count_minus_one)
+    );
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_SHIFTING_CURRENT) begin
+            if (command_shifted) begin
+                if (command_count != 0) begin
+                    command_count <= command_count_minus_one;
+                end
+            end
+        end
+        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
+            if (motion[35]) begin
+                case (motion[34:33])
+                    2'b00: begin
+                        command_count <= 16 - 1;
+                    end
+                    2'b01: begin
+                        command_count <= 11 - 1;
+                    end
+                    2'b10: begin
+                        command_count <= 8 - 1;
+                    end
+                    2'b11: begin
+                        command_count <= 6 - 1;
+                    end
+                endcase
+            end else begin
+                if (motion[34:33] == 0) begin
+                    command_count <= 1 - 1;
+                end else if (motion[34:33] == 1) begin
+                    if (motion[32]) begin
+                        command_count <= 31 - 1;
+                    end else begin
+                        command_count <= 2 - 1;
+                    end
+                end else if (motion[34:33] == 2) begin
+                    command_count <= 32 - 1;
+                end else begin
+                    command_count <= 16 - 1;
                 end
             end
         end
@@ -759,18 +719,10 @@ module Motion_Command_Reader (
 
     always @(posedge i_sys_clock) begin
         if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
-            if (motion[35]) begin
+            if (motion[35:32] == TYPE_DT_1BIT_HEAD) begin
+                sign_nonnegative_mode <= motion[31];
             end else begin
-                case (motion[34:33])
-                    2'b01: begin
-                        if (motion[32]) begin
-                            sign_nonnegative_mode <= motion[31];
-                        end
-                    end
-                    default: begin
-                        sign_nonnegative_mode <= !motion[33];
-                    end
-                endcase
+                sign_nonnegative_mode <= !motion[32];
             end
         end
     end
@@ -779,7 +731,7 @@ module Motion_Command_Reader (
     assign o_t = t;
 
     always @(posedge i_sys_clock) begin
-        if (stage == STAGE_GETTING_T_DT_DDT && command_type == TYPE_T) begin
+        if (stage == STAGE_GETTING_T_DT_DDT) begin
             t <= motion[19:0];
         end
     end
@@ -788,7 +740,7 @@ module Motion_Command_Reader (
     assign o_dt = dt;
 
     always @(posedge i_sys_clock) begin
-        if (stage == STAGE_GETTING_T_DT_DDT && command_type == TYPE_DT) begin
+        if (stage == STAGE_GETTING_T_DT_DDT) begin
             if (bit_mode[1]) begin
                 if (sign_nonnegative_mode) begin
                     dt[19:1] <= 0;
@@ -815,7 +767,7 @@ module Motion_Command_Reader (
     assign o_ddt = ddt;
 
     always @(posedge i_sys_clock) begin
-        if (stage == STAGE_GETTING_T_DT_DDT && command_type == TYPE_DDT) begin
+        if (stage == STAGE_GETTING_T_DT_DDT) begin
             if (bit_mode[1]) begin
                 if (sign_nonnegative_mode) begin
                     ddt[19:1] <= 0;
@@ -882,26 +834,22 @@ module Motion_Command_Reader (
 
     always @(posedge i_sys_clock) begin
         if (stage == STAGE_GETTING_T_DT_DDT) begin
-            case (command_type)
-                TYPE_T: begin
-                    if (motion[31]) begin
-                        next_emit_pulse <= motion[30];
-                    end
-                end
-                TYPE_DT: begin
-                    if (bit_mode[1]) begin
-                        next_emit_pulse <= 1;
-                    end else begin
-                        next_emit_pulse <= motion[24];
-                    end
-                end
-                TYPE_DDT: begin
+            if (is_type_t) begin
+                next_emit_pulse <= motion[30];
+            end
+            if (is_type_dt) begin
+                if (bit_mode[1]) begin
                     next_emit_pulse <= 1;
+                end else begin
+                    next_emit_pulse <= motion[24];
                 end
-                TYPE_END_OF_MOTION: begin
-                    next_emit_pulse <= 0;
-                end
-            endcase
+            end
+            if (is_type_ddt) begin
+                next_emit_pulse <= 1;
+            end
+            if (is_termination) begin
+                next_emit_pulse <= 0;
+            end
         end
     end
 
@@ -911,27 +859,10 @@ module Motion_Command_Reader (
 
     always @(posedge i_sys_clock) begin
         if (stage == STAGE_GETTING_T_DT_DDT) begin
-            if (command_type == TYPE_T) begin
-                if (motion[31]) begin
-                    next_reverse_direction <= motion[29];
-                end
+            if (is_type_t) begin
+                next_reverse_direction <= motion[29];
             end else begin
                 next_reverse_direction <= 0;
-            end
-        end
-    end
-
-
-    reg terminate;
-    assign o_terminate = terminate;
-
-    always @(posedge i_sys_clock) begin
-        if (i_reset || i_start) begin
-            terminate <= 0;
-        end
-        if (stage == STAGE_GETTING_T_DT_DDT) begin
-            if (command_type == TYPE_END_OF_MOTION) begin
-                terminate <= 1;
             end
         end
     end

@@ -7,6 +7,7 @@ module Motion_Director_V1_1 (
     output o_initial,
     output o_start_motion,
     output [`AXIS_NUMBER - 1:0] o_motion_axis_mask,
+    output o_motion_started,
     output o_is_under_motion,
     output [`AXIS_NUMBER - 1:0] o_force_stop,
 
@@ -104,10 +105,7 @@ module Motion_Director_V1_1 (
     end
 
     always @(posedge i_sys_clock) begin
-        if (i_reset) begin
-            is_under_motion <= 0;
-        end
-        if (i_start) begin
+        if (i_reset || i_start) begin
             is_under_motion <= 0;
         end
         if (is_under_preparation_stg2 && prepration_time_over) begin
@@ -117,6 +115,18 @@ module Motion_Director_V1_1 (
             if (axis_halted == `MASK_ONES) begin
                 is_under_motion <= 0;
             end
+        end
+    end
+
+    reg motion_started;
+    assign o_motion_started = motion_started;
+
+    always @(posedge i_sys_clock) begin
+        if (i_reset || i_start) begin
+            motion_started <= 0;
+        end
+        if (is_under_preparation_stg2 && prepration_time_over) begin
+            motion_started <= 1;
         end
     end
 

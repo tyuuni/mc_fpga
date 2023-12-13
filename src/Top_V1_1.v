@@ -156,6 +156,7 @@ module Top_V1_1 (
     );
 
     wire start_motion;
+    wire motion_started;
     wire is_under_motion;
     wire [`AXIS_NUMBER - 1:0] axis_limit_triggered_duraing_motion;
     wire [`AXIS_NUMBER - 1:0] axis_triggered_instant;
@@ -360,6 +361,7 @@ module Top_V1_1 (
 
         .o_initial(preprare_first_pulse),
         .o_start_motion(start_motion),
+        .o_motion_started(motion_started),
         .o_is_under_motion(is_under_motion),
         .o_force_stop(force_stop),
 
@@ -739,7 +741,7 @@ module Top_V1_1 (
             case (motion_query_axis_no)
                 0: begin
                     reply_data_bits <= {
-                        {is_under_motion, 2'd0, axis_halted},
+                        {motion_started, is_under_motion, 1'b0, axis_halted},
                         {3'd0, next_motion_valid},
                         {3'd0, axis_next_buffer_empty},
                         8'd0,

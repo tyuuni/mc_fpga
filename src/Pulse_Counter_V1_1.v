@@ -61,8 +61,8 @@ module Pulse_Counter_V1_1 (
         end
     end
 
-    reg recorded_positive_count;
-    reg recorded_negative_count;
+    reg [19:0] recorded_positive_count;
+    assign o_recorded_positive_count = recorded_positive_count;
 
     always @(posedge i_sys_clock) begin
         if (i_reset || i_clear) begin
@@ -72,6 +72,9 @@ module Pulse_Counter_V1_1 (
             recorded_positive_count <= negative_count;
         end
     end
+
+    reg [19:0] recorded_negative_count;
+    assign o_recorded_negative_count = recorded_negative_count;
 
     always @(posedge i_sys_clock) begin
         if (i_reset || i_clear) begin
