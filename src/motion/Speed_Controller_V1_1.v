@@ -36,6 +36,7 @@ module Speed_Controller_V1_1 (
     wire parsed_next_emit_pulse;
     wire parsed_next_reverse_direction;
     wire is_termination;
+    wire keep_speed;
 
     Motion_Command_Reader command_reader (
         .i_sys_clock(i_sys_clock),
@@ -58,7 +59,8 @@ module Speed_Controller_V1_1 (
         .o_t(parsed_t),
         .o_next_emit_pulse(parsed_next_emit_pulse),
         .o_next_reverse_direction(parsed_next_reverse_direction),
-        .o_terminate(is_termination)
+        .o_terminate(is_termination),
+        .o_keep_speed(keep_speed)
     );
 
     reg is_under_motion;
@@ -143,12 +145,15 @@ module Speed_Controller_V1_1 (
                 if (next_command_prepared) begin
                     if (is_termination) begin
                         stage <= STAGE_WAITING_FOR_TERMINATION;
-                    end else if (is_type_t) begin
+                    end
+                    if (keep_speed || is_type_t) begin
                         stage <= STAGE_GETTING_EMIT_TIME;
-                    end else if (is_type_dt) begin
+                    end
+                    if (is_type_dt) begin
+                        stage <= STAGE_GETTING_T;
+                    end
+                    if (is_type_ddt) begin
                         stage <= STAGE_GETTING_DT;
-                    end else if (is_type_ddt) begin
-                        stage <= STAGE_GETTING_DDT;
                     end
                 end else if (abnormal_stopping_phase) begin
                     stage <= STAGE_GETTING_DDT;
@@ -384,7 +389,8 @@ module Motion_Command_Reader (
     output [19:0] o_t,
     output o_next_emit_pulse,
     output o_next_reverse_direction,
-    output o_terminate
+    output o_terminate,
+    output o_keep_speed
 );
 
     localparam STAGE_IDLE = 0;
@@ -401,7 +407,11 @@ module Motion_Command_Reader (
     reg [3:0] stage;
 
     reg [4:0] command_count;
-    wire motion_valid = command_count != 0;
+
+    reg motion_valid;
+    always @(posedge i_sys_clock) begin
+        motion_valid <= command_count != 0;
+    end
 
     reg read_next_motion_bits;
     assign o_read_next_motion_bits = read_next_motion_bits;
@@ -437,8 +447,6 @@ module Motion_Command_Reader (
             end
         end
     end
-
-    reg is_termination;
 
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
@@ -541,25 +549,50 @@ module Motion_Command_Reader (
 
 
     localparam TYPE_T_HEAD = 0;
-    localparam TYPE_END_OF_MOTION_HEAD = 1;
-    localparam TYPE_DT_1BIT_HEAD = 2;
-    localparam TYPE_DT_13BITS_HEAD = 3;
+    localparam TYPE_SPECIAL_COMMAND = 1;
+    localparam TYPE_SPECIAL_TERMINATE = 0;
+    localparam TYPE_SPECIAL_KEEP_SPEED = 1;
+    localparam TYPE_DT_1BIT_HEAD = 3;
+    localparam TYPE_DT_13BITS_HEAD = 2;
 
+    reg is_special;
 
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
+            if (motion[35:32] == TYPE_SPECIAL_COMMAND) begin
+                is_special <= 1;
+            end else begin
+                is_special <= 0;
+            end
+        end
+    end
+
+    reg is_termination;
     assign o_terminate = is_termination;
 
     always @(posedge i_sys_clock) begin
-        if (i_reset) begin
-            is_termination <= 0;
-        end
-        if (stage == STAGE_PARSING_TYPE_AND_MODE) begin
-            if (motion[35:32] == TYPE_END_OF_MOTION_HEAD) begin
+        if (stage == STAGE_GETTING_T_DT_DDT) begin
+            if (is_special && motion[31] == TYPE_SPECIAL_TERMINATE) begin
                 is_termination <= 1;
             end else begin
                 is_termination <= 0;
             end
         end
     end
+
+    reg keep_speed_forever;
+    assign o_keep_speed = keep_speed_forever;
+
+    always @(posedge i_sys_clock) begin
+        if (stage == STAGE_GETTING_T_DT_DDT) begin
+            if (is_special && motion[31] == TYPE_SPECIAL_KEEP_SPEED) begin
+                keep_speed_forever <= 1;
+            end else begin
+                keep_speed_forever <= 0;
+            end
+        end
+    end
+
 
     reg is_type_t;
     assign o_type_t = is_type_t;
@@ -647,7 +680,7 @@ module Motion_Command_Reader (
             result_ready <= 0;
         end
         if (i_prepare_next) begin
-            result_ready <= is_termination;
+            result_ready <= is_termination || keep_speed_forever;
         end
         if (stage == STAGE_GETTING_T_DT_DDT) begin
             result_ready <= 1;
@@ -836,18 +869,15 @@ module Motion_Command_Reader (
         if (stage == STAGE_GETTING_T_DT_DDT) begin
             if (is_type_t) begin
                 next_emit_pulse <= motion[30];
-            end
-            if (is_type_dt) begin
+            end else if (is_type_dt) begin
                 if (bit_mode[1]) begin
                     next_emit_pulse <= 1;
                 end else begin
                     next_emit_pulse <= motion[24];
                 end
-            end
-            if (is_type_ddt) begin
+            end else if (is_type_ddt || keep_speed_forever) begin
                 next_emit_pulse <= 1;
-            end
-            if (is_termination) begin
+            end else begin
                 next_emit_pulse <= 0;
             end
         end
