@@ -38,9 +38,18 @@ module Pulse_Counting_Down_V1_1 (
         motion_time <= i_motion_time;
     end
 
-    wire has_counted_down = is_under_motion && !halted && (motion_time[19:10] == next_t[19:10] && motion_time[9:0] == next_t[9:0]);
-
     reg [19:0] next_t;
+
+    reg has_counted_down;
+    assign o_switch_to_next = has_counted_down;
+
+    always @(posedge i_sys_clock) begin
+        if (is_under_motion && !halted) begin
+            has_counted_down <= (motion_time[19:10] == next_t[19:10]) && (motion_time[9:0] == next_t[9:0]);
+        end else begin
+            has_counted_down <= 0;
+        end
+    end
 
     always @(posedge i_sys_clock) begin
         if (i_initial || has_counted_down) begin
@@ -64,18 +73,6 @@ module Pulse_Counting_Down_V1_1 (
         end
     end
 
-    reg switch_to_next;
-    assign o_switch_to_next = switch_to_next;
-
-    always @(posedge i_sys_clock) begin
-        if (switch_to_next) begin
-            switch_to_next <= 0;
-        end
-        if (has_counted_down) begin
-            switch_to_next <= 1;
-        end
-    end
-
     reg enable_pulse;
     assign o_enable_pulse = enable_pulse;
 
@@ -88,15 +85,15 @@ module Pulse_Counting_Down_V1_1 (
         end
     end
 
-    reg reverse_direction;
-    assign o_reverse_direction = reverse_direction;
+    reg enable_reverse;
+    assign o_reverse_direction = enable_reverse;
 
     always @(posedge i_sys_clock) begin
-        if (reverse_direction) begin
-            reverse_direction <= 0;
+        if (enable_reverse) begin
+            enable_reverse <= 0;
         end
         if (has_counted_down) begin
-            reverse_direction <= should_reverse_direction;
+            enable_reverse <= should_reverse_direction;
         end
     end
 
