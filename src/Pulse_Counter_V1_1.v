@@ -4,7 +4,7 @@ module Pulse_Counter_V1_1 (
     input i_reset,
     input i_clear,
     input i_enable_pulse,
-    input i_reverse_direction,
+    input i_in_positive_direction,
 
     input i_record_current,
 
@@ -14,16 +14,6 @@ module Pulse_Counter_V1_1 (
     output [19:0] o_recorded_positive_count,
     output [19:0] o_recorded_negative_count
 );
-    reg is_positive;
-
-    always @(posedge i_sys_clock) begin
-        if (i_reset || i_clear) begin
-            is_positive <= 1;
-        end
-        if (i_reverse_direction) begin
-            is_positive <= !is_positive;
-        end
-    end
 
     reg [19:0] positive_count;
     reg [19:0] negative_count;
@@ -39,6 +29,15 @@ module Pulse_Counter_V1_1 (
         .Result(positive_count_plus_one)
     );
 
+    always @(posedge i_sys_clock) begin
+        if (i_clear) begin
+            positive_count <= 0;
+        end
+        if (i_enable_pulse && i_in_positive_direction) begin
+            positive_count <= positive_count_plus_one;
+        end
+    end
+
     wire [19:0] negative_count_plus_one;
 
     Adder adder2 (
@@ -48,16 +47,11 @@ module Pulse_Counter_V1_1 (
     );
 
     always @(posedge i_sys_clock) begin
-        if (i_reset || i_clear) begin
-            positive_count <= 0;
+        if (i_clear) begin
             negative_count <= 0;
         end
-        if (i_enable_pulse) begin
-            if (is_positive) begin
-                positive_count <= positive_count_plus_one;
-            end else begin
-                negative_count <= negative_count_plus_one;
-            end
+        if (i_enable_pulse && !i_in_positive_direction) begin
+            negative_count <= negative_count_plus_one;
         end
     end
 
@@ -69,7 +63,7 @@ module Pulse_Counter_V1_1 (
             recorded_positive_count <= 0;
         end
         if (i_record_current) begin
-            recorded_positive_count <= negative_count;
+            recorded_positive_count <= positive_count;
         end
     end
 
@@ -81,7 +75,7 @@ module Pulse_Counter_V1_1 (
             recorded_negative_count <= 0;
         end
         if (i_record_current) begin
-            recorded_negative_count <= positive_count;
+            recorded_negative_count <= negative_count;
         end
     end
 

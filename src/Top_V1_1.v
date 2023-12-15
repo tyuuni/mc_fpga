@@ -97,6 +97,7 @@ module Top_V1_1 (
     );
 
     wire reset;
+    wire set_origin;
     wire version_query;
 
     wire polarity_config;
@@ -113,7 +114,6 @@ module Top_V1_1 (
     wire [`AXIS_NUMBER - 1:0] working_axis_mask;
     wire [`AXIS_NUMBER - 1:0] motion_axis_mask;
     wire start_work;
-    wire start_work_keep_speed;
     wire motion_stop;
 
     wire motion_state_query;
@@ -129,6 +129,7 @@ module Top_V1_1 (
         .i_instruction_bits(top_level_command_bits[8*(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)-1:8]),
 
         .o_reset(reset),
+        .o_set_origin(set_origin),
         .o_version_query(version_query),
 
         .o_polarity_config_ready(polarity_config),
@@ -147,7 +148,6 @@ module Top_V1_1 (
 
         .o_motion_axis_mask(working_axis_mask),
         .o_motion_start(start_work),
-        .o_motion_start_keep_speed(start_work_keep_speed),
         .o_motion_stop(motion_stop),
 
         .o_motion_state_query  (motion_state_query),
@@ -560,7 +560,7 @@ module Top_V1_1 (
         .o_next_reverse_direction(axis_next_reverse_direction[`AXIS_FIVE])
     );
 
-    wire [`AXIS_NUMBER - 1:0] directions;
+    wire [`AXIS_NUMBER - 1:0] in_positive_directions;
     wire [`AXIS_NUMBER - 1:0] reverse_directions;
 
     Direction_Controller_V1_1 direction_controller (
@@ -571,7 +571,7 @@ module Top_V1_1 (
         .i_set_direction(should_reset_direction),
         .i_direction_mask(direction_reset_mask),
         .i_reverse_direction(reverse_directions),
-        .o_directions(directions),
+        .o_in_positive_directions(in_positive_directions),
         .o_dir_pulse({
             o_axis4_direction,
             o_axis3_direction,
@@ -666,9 +666,9 @@ module Top_V1_1 (
     Pulse_Counter_V1_1 axis0_pulse_counter (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_ONE] ^ directions[`AXIS_ONE])),
+        .i_clear(set_origin),
         .i_enable_pulse(enable_pulses[`AXIS_ONE]),
-        .i_reverse_direction(reverse_directions[`AXIS_ONE]),
+        .i_in_positive_direction(in_positive_directions[`AXIS_ONE]),
         .i_record_current(axis_triggered_instant[`AXIS_ONE]),
         .o_positive_count(axis0_positive_pulse_count),
         .o_negative_count(axis0_negative_pulse_count),
@@ -679,9 +679,9 @@ module Top_V1_1 (
     Pulse_Counter_V1_1 axis1_pulse_counter (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_TWO] ^ directions[`AXIS_TWO])),
+        .i_clear(set_origin),
         .i_enable_pulse(enable_pulses[`AXIS_TWO]),
-        .i_reverse_direction(reverse_directions[`AXIS_TWO]),
+        .i_in_positive_direction(in_positive_directions[`AXIS_TWO]),
         .i_record_current(axis_triggered_instant[`AXIS_TWO]),
         .o_positive_count(axis1_positive_pulse_count),
         .o_negative_count(axis1_negative_pulse_count),
@@ -692,9 +692,9 @@ module Top_V1_1 (
     Pulse_Counter_V1_1 axis2_pulse_counter (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_THREE] ^ directions[`AXIS_THREE])),
+        .i_clear(set_origin),
         .i_enable_pulse(enable_pulses[`AXIS_THREE]),
-        .i_reverse_direction(reverse_directions[`AXIS_THREE]),
+        .i_in_positive_direction(in_positive_directions[`AXIS_THREE]),
         .i_record_current(axis_triggered_instant[`AXIS_THREE]),
         .o_positive_count(axis2_positive_pulse_count),
         .o_negative_count(axis2_negative_pulse_count),
@@ -705,9 +705,9 @@ module Top_V1_1 (
     Pulse_Counter_V1_1 axis3_pulse_counter (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_FOUR] ^ directions[`AXIS_FOUR])),
+        .i_clear(set_origin),
         .i_enable_pulse(enable_pulses[`AXIS_FOUR]),
-        .i_reverse_direction(reverse_directions[`AXIS_FOUR]),
+        .i_in_positive_direction(in_positive_directions[`AXIS_FOUR]),
         .i_record_current(axis_triggered_instant[`AXIS_FOUR]),
         .o_positive_count(axis3_positive_pulse_count),
         .o_negative_count(axis3_negative_pulse_count),
@@ -718,9 +718,9 @@ module Top_V1_1 (
     Pulse_Counter_V1_1 axis4_pulse_counter (
         .i_sys_clock(sys_clock),
         .i_reset(reset),
-        .i_clear(should_reset_direction & (direction_reset_mask[`AXIS_FIVE] ^ directions[`AXIS_FIVE])),
+        .i_clear(set_origin),
         .i_enable_pulse(enable_pulses[`AXIS_FIVE]),
-        .i_reverse_direction(reverse_directions[`AXIS_FIVE]),
+        .i_in_positive_direction(in_positive_directions[`AXIS_FIVE]),
         .i_record_current(axis_triggered_instant[`AXIS_FIVE]),
         .o_positive_count(axis4_positive_pulse_count),
         .o_negative_count(axis4_negative_pulse_count),
@@ -728,19 +728,13 @@ module Top_V1_1 (
         .o_recorded_negative_count(axis4_negative_pulse_count_on_limit_triggered)
     );
 
-    reg [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] reply_data_bits;
-
-    assign o_spi_miso = reply_data_bits[8*(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)-1];
+    reg [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] axis_state;
 
     always @(posedge sys_clock) begin
-        if (reset) begin
-            reply_data_bits <= `SPI_INIT_MAGIC_NUMBER;
-        end else if (version_query) begin
-            reply_data_bits <= `CONFIGUREWARE_VERSION;
-        end else if (motion_state_query) begin
+        if (motion_state_query) begin
             case (motion_query_axis_no)
                 0: begin
-                    reply_data_bits <= {
+                    axis_state <= {
                         {motion_started, is_under_motion, 1'b0, axis_halted},
                         {3'd0, next_motion_valid},
                         {3'd0, axis_next_buffer_empty},
@@ -750,7 +744,7 @@ module Top_V1_1 (
                     };
                 end
                 1: begin
-                    reply_data_bits <= {
+                    axis_state <= {
                         {
                             axis_halted[`AXIS_ONE],
                             axis_limit_triggered_duraing_motion[`AXIS_ONE],
@@ -765,7 +759,7 @@ module Top_V1_1 (
                     };
                 end
                 2: begin
-                    reply_data_bits <= {
+                    axis_state <= {
                         {
                             axis_halted[`AXIS_TWO],
                             axis_limit_triggered_duraing_motion[`AXIS_TWO],
@@ -780,7 +774,7 @@ module Top_V1_1 (
                     };
                 end
                 3: begin
-                    reply_data_bits <= {
+                    axis_state <= {
                         {
                             axis_halted[`AXIS_THREE],
                             axis_limit_triggered_duraing_motion[`AXIS_THREE],
@@ -795,7 +789,7 @@ module Top_V1_1 (
                     };
                 end
                 4: begin
-                    reply_data_bits <= {
+                    axis_state <= {
                         {
                             axis_halted[`AXIS_FOUR],
                             axis_limit_triggered_duraing_motion[`AXIS_FOUR],
@@ -810,7 +804,7 @@ module Top_V1_1 (
                     };
                 end
                 5: begin
-                    reply_data_bits <= {
+                    axis_state <= {
                         {
                             axis_halted[`AXIS_FIVE],
                             axis_limit_triggered_duraing_motion[`AXIS_FIVE],
@@ -825,47 +819,82 @@ module Top_V1_1 (
                     };
                 end
             endcase
-        end else if (motion_result_query) begin
+        end
+    end
+
+    reg [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] axis_result;
+
+    always @(posedge sys_clock) begin
+        if (motion_result_query) begin
             case (motion_query_axis_no)
                 0: begin
 
                 end
                 1: begin
-                    reply_data_bits <= {
+                    axis_result <= {
                         {4'd0, axis0_positive_pulse_count_on_limit_triggered},
                         {4'd0, axis0_negative_pulse_count_on_limit_triggered},
                         24'd0
                     };
                 end
                 2: begin
-                    reply_data_bits <= {
+                    axis_result <= {
                         {4'd0, axis1_positive_pulse_count_on_limit_triggered},
                         {4'd0, axis1_negative_pulse_count_on_limit_triggered},
                         24'd0
                     };
                 end
                 3: begin
-                    reply_data_bits <= {
+                    axis_result <= {
                         {4'd0, axis2_positive_pulse_count_on_limit_triggered},
                         {4'd0, axis2_negative_pulse_count_on_limit_triggered},
                         24'd0
                     };
                 end
                 4: begin
-                    reply_data_bits <= {
+                    axis_result <= {
                         {4'd0, axis3_positive_pulse_count_on_limit_triggered},
                         {4'd0, axis3_negative_pulse_count_on_limit_triggered},
                         24'd0
                     };
                 end
                 5: begin
-                    reply_data_bits <= {
+                    axis_result <= {
                         {4'd0, axis4_positive_pulse_count_on_limit_triggered},
                         {4'd0, axis4_negative_pulse_count_on_limit_triggered},
                         24'd0
                     };
                 end
             endcase
+        end
+    end
+
+    reg delayed_motion_state_query;
+    always @(posedge sys_clock) begin
+        delayed_motion_state_query <= motion_state_query;
+    end
+
+    reg delayed_motion_result_query;
+    always @(posedge sys_clock) begin
+        delayed_motion_result_query <= motion_result_query;
+    end
+
+    reg [8 * (`TOP_LEVEL_COMMAND_SIZE_IN_BYTES) - 1:0] reply_data_bits;
+
+    assign o_spi_miso = reply_data_bits[8*(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)-1];
+
+    always @(posedge sys_clock) begin
+        if (reset) begin
+            reply_data_bits <= `SPI_INIT_MAGIC_NUMBER;
+        end
+        if (version_query) begin
+            reply_data_bits <= `CONFIGUREWARE_VERSION;
+        end
+        if (delayed_motion_state_query) begin
+            reply_data_bits <= axis_state;
+        end
+        if (delayed_motion_result_query) begin
+            reply_data_bits <= axis_result;
         end
         if (spi_tx_ack) begin
             reply_data_bits <= {reply_data_bits[8*(`TOP_LEVEL_COMMAND_SIZE_IN_BYTES)-2:0], 1'b0};

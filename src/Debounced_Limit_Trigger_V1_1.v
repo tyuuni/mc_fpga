@@ -101,8 +101,6 @@ module Debounced_Limit_Trigger_V1_1 (
         end
     end
 
-
-    reg triggered_moment;
     reg is_triggered_during_motion;
     assign o_is_triggered_during_motion = is_triggered_during_motion;
 
@@ -110,12 +108,22 @@ module Debounced_Limit_Trigger_V1_1 (
         if (i_reset) begin
             is_triggered_during_motion <= 0;
         end
+        if (is_enabled && is_under_motion && !is_triggered_during_motion) begin
+            if (positive_triggered || negative_triggered) begin
+                is_triggered_during_motion <= 1;
+            end
+        end
+    end
+
+    reg triggered_moment;
+    assign o_triggered = triggered_moment;
+
+    always @(posedge i_sys_clock) begin
         if (triggered_moment) begin
             triggered_moment <= 0;
         end
         if (is_enabled && is_under_motion && !is_triggered_during_motion) begin
             if (positive_triggered || negative_triggered) begin
-                is_triggered_during_motion <= 1;
                 triggered_moment <= 1;
             end
         end
