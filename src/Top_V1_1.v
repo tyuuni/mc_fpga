@@ -256,7 +256,6 @@ module Top_V1_1 (
 
     Motion_Command_Byte_By_Byte_Parser_V1_1 parser (
         .i_sys_clock(sys_clock),
-        .i_reset(reset),
         .i_instruction_ready(dispatched_motion_command_flag),
         .i_instruction_bits(dispatched_spi_message),
         .o_axis_mask(bufferring_axis_no_mask),

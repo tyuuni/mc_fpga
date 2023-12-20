@@ -23,6 +23,10 @@ module Pulse_Counting_Down_V1_1 (
 
     reg is_under_motion;
 
+    initial begin
+        is_under_motion <= 0;
+    end
+
     always @(posedge i_sys_clock) begin
         if (i_reset) begin
             is_under_motion <= 0;
