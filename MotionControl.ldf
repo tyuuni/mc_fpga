@@ -12,6 +12,12 @@
         <Source name="src/ip/Motion_Buffer.ipx" type="IPX_Module" type_short="IPX">
             <Options/>
         </Source>
+        <Source name="src/ip/Pulse_Intervals_V1_1.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
+        <Source name="src/ip/Signed_Subtractor.ipx" type="IPX_Module" type_short="IPX">
+            <Options/>
+        </Source>
         <Source name="src/motion/Motion_Buffer_V1_1.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
@@ -31,9 +37,6 @@
             <Options/>
         </Source>
         <Source name="src/utility/Bit_Connector.v" type="Verilog" type_short="Verilog">
-            <Options/>
-        </Source>
-        <Source name="src/utility/Bits_Connector_Byte_To_N_Bytes.v" type="Verilog" type_short="Verilog">
             <Options/>
         </Source>
         <Source name="src/Debounced_Limit_Trigger_V1_1.v" type="Verilog" type_short="Verilog">
