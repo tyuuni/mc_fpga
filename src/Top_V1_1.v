@@ -1,5 +1,4 @@
 `include "./include/config.vh"
-`include "./motion/config.vh"
 
 module Top_V1_1 (
     input i_sys_clock,
@@ -161,7 +160,9 @@ module Top_V1_1 (
     wire [`AXIS_NUMBER - 1:0] axis_limit_triggered_duraing_motion;
     wire [`AXIS_NUMBER - 1:0] axis_triggered_instant;
     wire [`AXIS_NUMBER - 1:0] axis_positive_limit_triggered;
+    wire [`AXIS_NUMBER - 1:0] axis_positive_limit_steady;
     wire [`AXIS_NUMBER - 1:0] axis_negative_limit_triggered;
+    wire [`AXIS_NUMBER - 1:0] axis_negative_limit_steady;
 
     Debounced_Limit_Trigger_V1_1 axis0_limit_trigger (
         .i_sys_clock(sys_clock),
@@ -176,7 +177,9 @@ module Top_V1_1 (
         .i_negative_limit_switch_signal(i_axis0_negative_limit_switch_signal),
         .o_triggered(axis_triggered_instant[`AXIS_ONE]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_ONE]),
+        .o_positive_steady(axis_positive_limit_steady[`AXIS_ONE]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_ONE]),
+        .o_negative_steady(axis_negative_limit_steady[`AXIS_ONE]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_ONE])
     );
 
@@ -193,7 +196,9 @@ module Top_V1_1 (
         .i_negative_limit_switch_signal(i_axis1_negative_limit_switch_signal),
         .o_triggered(axis_triggered_instant[`AXIS_TWO]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_TWO]),
+        .o_positive_steady(axis_positive_limit_steady[`AXIS_TWO]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_TWO]),
+        .o_negative_steady(axis_negative_limit_steady[`AXIS_TWO]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_TWO])
     );
 
@@ -210,7 +215,9 @@ module Top_V1_1 (
         .i_negative_limit_switch_signal(i_axis2_negative_limit_switch_signal),
         .o_triggered(axis_triggered_instant[`AXIS_THREE]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_THREE]),
+        .o_positive_steady(axis_positive_limit_steady[`AXIS_THREE]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_THREE]),
+        .o_negative_steady(axis_negative_limit_steady[`AXIS_THREE]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_THREE])
     );
 
@@ -227,7 +234,9 @@ module Top_V1_1 (
         .i_negative_limit_switch_signal(i_axis3_negative_limit_switch_signal),
         .o_triggered(axis_triggered_instant[`AXIS_FOUR]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_FOUR]),
+        .o_positive_steady(axis_positive_limit_steady[`AXIS_FOUR]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_FOUR]),
+        .o_negative_steady(axis_negative_limit_steady[`AXIS_FOUR]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_FOUR])
     );
 
@@ -244,7 +253,9 @@ module Top_V1_1 (
         .i_negative_limit_switch_signal(i_axis4_negative_limit_switch_signal),
         .o_triggered(axis_triggered_instant[`AXIS_FIVE]),
         .o_is_triggered_during_motion(axis_limit_triggered_duraing_motion[`AXIS_FIVE]),
+        .o_positive_steady(axis_positive_limit_steady[`AXIS_FIVE]),
         .o_positive_triggered(axis_positive_limit_triggered[`AXIS_FIVE]),
+        .o_negative_steady(axis_negative_limit_steady[`AXIS_FIVE]),
         .o_negative_triggered(axis_negative_limit_triggered[`AXIS_FIVE])
     );
 
@@ -747,10 +758,11 @@ module Top_V1_1 (
                         {
                             axis_halted[`AXIS_ONE],
                             axis_limit_triggered_duraing_motion[`AXIS_ONE],
+                            axis_positive_limit_steady[`AXIS_ONE],
                             axis_positive_limit_triggered[`AXIS_ONE],
+                            axis_negative_limit_steady[`AXIS_ONE],
                             axis_negative_limit_triggered[`AXIS_ONE],
-                            1'd0,
-                            3'b0
+                            2'b0
                         },
                         {16'd0},
                         {4'd0, axis0_positive_pulse_count},
@@ -762,10 +774,11 @@ module Top_V1_1 (
                         {
                             axis_halted[`AXIS_TWO],
                             axis_limit_triggered_duraing_motion[`AXIS_TWO],
+                            axis_positive_limit_steady[`AXIS_TWO],
                             axis_positive_limit_triggered[`AXIS_TWO],
+                            axis_negative_limit_steady[`AXIS_TWO],
                             axis_negative_limit_triggered[`AXIS_TWO],
-                            1'd0,
-                            3'b0
+                            2'b0
                         },
                         {16'd0},
                         {4'd0, axis1_positive_pulse_count},
@@ -777,10 +790,11 @@ module Top_V1_1 (
                         {
                             axis_halted[`AXIS_THREE],
                             axis_limit_triggered_duraing_motion[`AXIS_THREE],
+                            axis_positive_limit_steady[`AXIS_THREE],
                             axis_positive_limit_triggered[`AXIS_THREE],
+                            axis_negative_limit_steady[`AXIS_THREE],
                             axis_negative_limit_triggered[`AXIS_THREE],
-                            1'd0,
-                            3'b0
+                            2'b0
                         },
                         {16'd0},
                         {4'd0, axis2_positive_pulse_count},
@@ -792,10 +806,11 @@ module Top_V1_1 (
                         {
                             axis_halted[`AXIS_FOUR],
                             axis_limit_triggered_duraing_motion[`AXIS_FOUR],
+                            axis_positive_limit_steady[`AXIS_FOUR],
                             axis_positive_limit_triggered[`AXIS_FOUR],
+                            axis_negative_limit_steady[`AXIS_FOUR],
                             axis_negative_limit_triggered[`AXIS_FOUR],
-                            1'd0,
-                            3'b0
+                            2'b0
                         },
                         {16'd0},
                         {4'd0, axis3_positive_pulse_count},
@@ -807,10 +822,11 @@ module Top_V1_1 (
                         {
                             axis_halted[`AXIS_FIVE],
                             axis_limit_triggered_duraing_motion[`AXIS_FIVE],
+                            axis_positive_limit_steady[`AXIS_FIVE],
                             axis_positive_limit_triggered[`AXIS_FIVE],
+                            axis_negative_limit_steady[`AXIS_FIVE],
                             axis_negative_limit_triggered[`AXIS_FIVE],
-                            1'd0,
-                            3'b0
+                            2'b0
                         },
                         {16'd0},
                         {4'd0, axis4_positive_pulse_count},

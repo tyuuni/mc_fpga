@@ -1,5 +1,6 @@
 `include "../include/config.vh"
-`include "./config.vh"
+
+`define BUFFER_MOTION_LABEL 2'b10
 
 module Motion_Command_Byte_By_Byte_Parser_V1_1 (
     input i_sys_clock,

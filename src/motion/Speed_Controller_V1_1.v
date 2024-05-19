@@ -1,5 +1,4 @@
 `include "../include/config.vh"
-`include "./config.vh"
 
 module Speed_Controller_V1_1 (
     input i_sys_clock,

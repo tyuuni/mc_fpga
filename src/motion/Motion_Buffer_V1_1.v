@@ -1,4 +1,3 @@
-`include "./config.vh"
 
 module Motion_Buffer_V1_1 (
     input i_sys_clock,
@@ -34,5 +33,6 @@ module Motion_Buffer_V1_1 (
         .Empty(empty),
         .Full(),
         .AlmostEmpty(o_next_buffer_empty),
-        .AlmostFull());
+        .AlmostFull()
+    );
 endmodule

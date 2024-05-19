@@ -136,6 +136,23 @@ module Top_Level_Command_Decoder_V1_1 (
         end
     end
 
+    reg set_speed;
+    assign o_set_speed = set_speed;
+    assign o_set_speed_level = instruction_bits[48:40];
+    assign o_set_speed_reciprocal = instruction_bits[33:16];
+
+    always @(posedge i_sys_clock) begin
+        if (set_speed) begin
+            set_speed <= 0;
+        end
+        if (instruction_valid) begin
+            if (instruction_bits[`COMMAND_BITS] == SET_SPEED) begin
+                set_speed <= 1;
+            end
+        end
+    end
+
+
     assign o_motion_axis_mask = instruction_bits[47:40];
 
     reg motion_start;

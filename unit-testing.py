@@ -15,8 +15,11 @@ for vFile in (SRC_PATH / "ip").rglob("*.v"):
     if (not re.match(generatedTestbenchRegex, vFile.name) and not re.match(generatedTemplateRegex, vFile.name)):
         impl.add_source_files(SRC_PATH / "ip" / vFile.name)
 impl.add_source_files(SRC_PATH / "utility" / "*.v")
+impl.add_source_files(SRC_PATH / "motion" / "Speed_Controller_With_Position_Feedback" / "*.v")
 
 test = VU.add_library("test")
+# test.add_source_files(SRC_PATH / "ip" / "tb_Signed_Subtractor_tmpl.sv")
+test.add_source_files(SRC_PATH / "motion" / "Speed_Controller_With_Position_Feedback" / "*_tb.sv")
 test.add_source_files(SRC_PATH / "utility" / "*_tb.sv")
 
 VU.set_sim_option("modelsim.vsim_flags", ["-L machxo2"])

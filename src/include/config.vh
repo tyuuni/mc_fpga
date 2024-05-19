@@ -24,3 +24,6 @@
 `define MASK_HIGHEST_BIT_ONE 5'b10000
 
 `define EXPAND_36BITS_TO_64BITS(signed_value) { signed_value[36], 28'd0, signed_value[35:0] }
+
+`define TRACING_AXIS_POSITION_FEEDBACK_WIDTH 11:0
+`define TRACING_AXIS_POSITION_FEEDBACK_SIGN_BIT 11
