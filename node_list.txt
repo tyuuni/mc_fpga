@@ -1,3 +1,3 @@
-[your computer name]
+[x-unknown]
 System = Linux
-Corenum = 10
+Corenum = 15

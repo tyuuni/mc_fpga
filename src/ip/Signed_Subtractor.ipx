@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DiamondModule name="Signed_Subtractor" module="Subtractor" VendorName="Lattice Semiconductor Corporation" generator="IPexpress" date="2023 12 06 17:47:09.552" version="3.5" type="Module" synthesis="synplify" source_format="Verilog">
+  <Package>
+		<File name="Signed_Subtractor.lpc" type="lpc" modified="2023 12 06 17:47:08.000"/>
+		<File name="Signed_Subtractor.v" type="top_level_verilog" modified="2023 12 06 17:47:08.000"/>
+		<File name="Signed_Subtractor_tmpl.v" type="template_verilog" modified="2023 12 06 17:47:08.000"/>
+		<File name="tb_Signed_Subtractor_tmpl.v" type="testbench_verilog" modified="2023 12 06 17:47:08.000"/>
+  </Package>
+</DiamondModule>
